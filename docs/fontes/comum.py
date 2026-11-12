@@ -216,8 +216,8 @@ def eq_matrizes(partes: list, numero: str | None = None) -> Table:
 # ---------------------------------------------------------------------------
 # Documento
 # ---------------------------------------------------------------------------
-EQUIPE = ["[Nome do integrante 1] — RA [000000]", "[Nome do integrante 2] — RA [000000]",
-          "[Nome do integrante 3] — RA [000000]"]
+EQUIPE = ["Johan Victor Prazeres Santos — RA 1272312828", "Lino Menezes de Castro — RA 12723114033",
+          "Morgana dos Santos Martins — RA 12723116583"]
 TITULO = "Classificação de Emoções Faciais via IA:<br/>Tecnologia Assistiva para o Transtorno do Espectro Autista"
 
 
