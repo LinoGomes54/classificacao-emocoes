@@ -1,0 +1,388 @@
+"""Classificação de Emoções Faciais via IA — Tecnologia Assistiva para o TEA.
+
+Uso (veja README.md):
+    python main.py calibrar                      # grava suas expressões e treina um modelo pessoal
+    python main.py camera                        # reconhecimento em tempo real + jogo "Imite a emoção"
+    python main.py treinar --dados fer2013/train # treina com a base FER-2013
+    python main.py avaliar --dados fer2013/test  # acurácia e matriz de confusão
+    python main.py imagem foto.jpg               # classifica uma foto
+    python main.py demo foto.jpg                 # salva cada etapa matemática do pipeline
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from dataclasses import replace
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from emocoes import config
+from emocoes.algebra import gradientes, magnitude_orientacao, para_cinza, para_uint8
+from emocoes.caracteristicas import preparar_face, visualizar_hog
+from emocoes.dataset import carregar, montar_matriz
+from emocoes.interface import (FUNDO, LARGURA_PAINEL, JogoImitar, desenhar_faces, escrever, painel_detalhes,
+                               painel_reconhecer, pictograma)
+from emocoes.modelo import ModeloEmocoes, matriz_confusao
+from emocoes.pipeline import PipelineEmocoes
+from emocoes.recorrencia import escalas_deteccao, imagem_integral
+
+ALTURA_TELA = 600
+JANELA = "Emocoes TEA"
+
+
+# ---------------------------------------------------------------------------
+# utilidades
+# ---------------------------------------------------------------------------
+def carregar_modelo(caminho: str | None, obrigatorio: bool = False) -> ModeloEmocoes | None:
+    caminho = Path(caminho) if caminho else config.MODELO_PADRAO
+    if caminho.exists():
+        modelo = ModeloEmocoes.carregar(caminho)
+        print(f"Modelo carregado: {caminho}  (classes: {', '.join(modelo.emocoes)})")
+        return modelo
+    msg = f"Modelo não encontrado em {caminho}. Rode 'python main.py calibrar' ou 'python main.py treinar'."
+    if obrigatorio:
+        sys.exit(msg)
+    print(msg)
+    return None
+
+
+def abrir_camera(indice: int) -> cv2.VideoCapture:
+    cap = cv2.VideoCapture(indice, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(indice)
+    if not cap.isOpened():
+        cap = cv2.VideoCapture(indice)
+    if not cap.isOpened():
+        sys.exit(f"Não foi possível abrir a câmera {indice}.")
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    return cap
+
+
+def redimensionar(quadro: np.ndarray, altura: int = ALTURA_TELA) -> np.ndarray:
+    h, w = quadro.shape[:2]
+    return cv2.resize(quadro, (int(w * altura / h), altura))
+
+
+def imprimir_confusao(m: np.ndarray, emocoes: list[str]) -> None:
+    print("\nMatriz de confusão (linhas = real, colunas = previsto):")
+    print(" " * 10 + "".join(f"{e[:7]:>8}" for e in emocoes))
+    for i, e in enumerate(emocoes):
+        print(f"{e:>10}" + "".join(f"{v:8d}" for v in m[i]))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rev = np.diag(m) / m.sum(axis=1)
+    print("\nRevocação por classe: " + ", ".join(f"{e}={r:.2f}" for e, r in zip(emocoes, rev) if not np.isnan(r)))
+
+
+# ---------------------------------------------------------------------------
+# comandos
+# ---------------------------------------------------------------------------
+def cmd_treinar(args) -> None:
+    imagens, rotulos = [], []
+    uso = {args.csv_uso} if args.csv_uso else None
+    for base in args.dados:
+        im, ro = carregar(base, uso, args.limite_por_classe)
+        print(f"{base}: {len(im)} imagens")
+        imagens += im
+        rotulos += ro
+    if not imagens:
+        sys.exit("Nenhuma imagem encontrada.")
+    emocoes = [e for e in config.EMOCOES if e in set(rotulos)]
+    print("Classes:", ", ".join(f"{e}={rotulos.count(e)}" for e in emocoes))
+
+    rng = np.random.default_rng(42)
+    ordem = rng.permutation(len(imagens))
+    n_val = int(len(imagens) * args.validacao)
+    val, tre = ordem[:n_val], ordem[n_val:]
+
+    print("Extraindo características HOG (com espelhamento)...")
+    t0 = time.time()
+    x, y = montar_matriz([imagens[i] for i in tre], [rotulos[i] for i in tre], emocoes, aumentar=True)
+    print(f"  X = {x.shape}  ({time.time() - t0:.1f}s)")
+    modelo = ModeloEmocoes.treinar(x, y, emocoes, epocas=args.epocas, taxa=args.taxa)
+    print(f"Acurácia no treino: {(modelo.prever(x) == y).mean():.3f}")
+
+    if n_val:
+        xv, yv = montar_matriz([imagens[i] for i in val], [rotulos[i] for i in val], emocoes, aumentar=False,
+                               verbose=False)
+        pv = modelo.prever(xv)
+        print(f"Acurácia na validação ({n_val} imagens): {(pv == yv).mean():.3f}")
+        imprimir_confusao(matriz_confusao(yv, pv, len(emocoes)), emocoes)
+
+    modelo.salvar(args.saida)
+    print(f"\nModelo salvo em {args.saida}")
+
+
+def cmd_avaliar(args) -> None:
+    modelo = carregar_modelo(args.modelo, obrigatorio=True)
+    im, ro = carregar(args.dados, {args.csv_uso} if args.csv_uso else None)
+    x, y = montar_matriz(im, ro, modelo.emocoes, aumentar=False)
+    p = modelo.prever(x)
+    print(f"Acurácia: {(p == y).mean():.3f}  ({len(y)} imagens)")
+    imprimir_confusao(matriz_confusao(y, p, len(modelo.emocoes)), modelo.emocoes)
+
+
+def cmd_calibrar(args) -> None:
+    """Grava faces alinhadas de cada emoção e treina um modelo pessoal."""
+    emocoes = args.emocoes.split(",") if args.emocoes else ["alegria", "tristeza", "surpresa", "raiva", "medo", "neutro"]
+    for e in emocoes:
+        if e not in config.EMOCOES:
+            sys.exit(f"Emoção desconhecida: {e}. Use: {', '.join(config.EMOCOES)}")
+    pasta = Path(args.pasta)
+    pipe = PipelineEmocoes()
+    cap = abrir_camera(args.camera)
+    cv2.namedWindow(JANELA)
+
+    try:
+        for emocao in emocoes:
+            destino = pasta / emocao
+            destino.mkdir(parents=True, exist_ok=True)
+            inicial = len(list(destino.glob("*.png")))
+            gravadas, gravando, quadro_n = 0, False, 0
+            while gravadas < args.amostras:
+                ok, quadro = cap.read()
+                if not ok:
+                    continue
+                quadro = cv2.flip(quadro, 1)
+                resultados = pipe.processar(quadro, max_faces=1, suavizar=False)
+                quadro_n += 1
+                if gravando and resultados and quadro_n % 2 == 0:
+                    cv2.imwrite(str(destino / f"{inicial + gravadas:04d}.png"), resultados[0].face)
+                    gravadas += 1
+                tela = redimensionar(quadro)
+                fator = ALTURA_TELA / quadro.shape[0]
+                for r in resultados:
+                    x, y, w, h = (int(v * fator) for v in r.caixa)
+                    cv2.rectangle(tela, (x, y), (x + w, y + h), (120, 200, 120) if gravando else (200, 200, 200), 2)
+                painel = np.full((ALTURA_TELA, LARGURA_PAINEL, 3), FUNDO, np.uint8)
+                escrever(painel, "Calibração", (16, 14), 26)
+                painel[60:220, 100:260] = pictograma(emocao)
+                escrever(painel, f"Faça: {config.ROTULOS[emocao]}", (16, 232), 30)
+                if gravando:
+                    escrever(painel, f"Gravando {gravadas}/{args.amostras}", (16, 280), 20)
+                    escrever(painel, "Varie um pouco a posição da cabeça.", (16, 310), 15)
+                else:
+                    escrever(painel, "Aperte ESPAÇO para gravar", (16, 280), 20)
+                    escrever(painel, "Q para sair", (16, 310), 15)
+                    if not resultados:
+                        escrever(painel, "Nenhum rosto detectado", (16, 340), 16, (80, 80, 200))
+                cv2.imshow(JANELA, np.hstack([tela, painel]))
+                tecla = cv2.waitKey(1) & 0xFF
+                if tecla in (ord("q"), 27):
+                    print("Calibração interrompida.")
+                    return
+                if tecla == ord(" "):
+                    gravando = True
+            print(f"{emocao}: {gravadas} amostras gravadas em {destino}")
+    finally:
+        cap.release()
+        cv2.destroyAllWindows()
+
+    print("\nTreinando modelo pessoal...")
+    args.dados = [str(pasta)] + (args.extra or [])
+    args.csv_uso, args.limite_por_classe, args.validacao = None, None, 0.15
+    cmd_treinar(args)
+
+
+def laco_camera(pipe: PipelineEmocoes, cap: cv2.VideoCapture) -> None:
+    modo = "reconhecer"
+    detalhes = False
+    jogo = JogoImitar(pipe.modelo.emocoes) if pipe.modelo else None
+    print("Teclas: M = alternar modo (reconhecer/jogo) | D = detalhes matemáticos | P = próxima emoção | Q = sair")
+    t_ant, fps = time.time(), 0.0
+    while True:
+        ok, quadro = cap.read()
+        if not ok:
+            continue
+        quadro = cv2.flip(quadro, 1)
+        resultados = pipe.processar(quadro)
+        tela = redimensionar(quadro)
+        fator = ALTURA_TELA / quadro.shape[0]
+        escalados = [replace(r, caixa=tuple(int(v * fator) for v in r.caixa),
+                             olhos=tuple(o * fator for o in r.olhos) if r.olhos else None)
+                     for r in resultados]
+        desenhar_faces(tela, escalados)
+
+        if modo == "jogo" and jogo:
+            painel = jogo.painel(ALTURA_TELA, jogo.atualizar(resultados[0] if resultados else None))
+        else:
+            painel = painel_reconhecer(ALTURA_TELA, resultados, pipe.modelo is not None)
+
+        if detalhes and resultados:
+            caixa = painel_detalhes(resultados[0])
+            ch, cw = caixa.shape[:2]
+            if ch < tela.shape[0] and cw < tela.shape[1]:
+                tela[-ch:, :cw] = caixa
+
+        agora = time.time()
+        fps = 0.9 * fps + 0.1 / max(agora - t_ant, 1e-6)
+        t_ant = agora
+        escrever(tela, f"{fps:4.1f} FPS   modo: {modo}", (8, 6), 15, (240, 240, 240))
+        cv2.imshow(JANELA, np.hstack([tela, painel]))
+        tecla = cv2.waitKey(1) & 0xFF
+        if tecla in (ord("q"), 27):
+            break
+        if tecla == ord("m") and jogo:
+            modo = "jogo" if modo == "reconhecer" else "reconhecer"
+        if tecla == ord("d"):
+            detalhes = not detalhes
+        if tecla == ord("p") and jogo:
+            jogo.proxima()
+        if cv2.getWindowProperty(JANELA, cv2.WND_PROP_VISIBLE) < 1:
+            break
+
+
+def cmd_camera(args) -> None:
+    pipe = PipelineEmocoes(carregar_modelo(args.modelo))
+    cap = abrir_camera(args.camera)
+    cv2.namedWindow(JANELA)
+    try:
+        laco_camera(pipe, cap)
+    finally:
+        cap.release()
+        cv2.destroyAllWindows()
+
+
+def cmd_imagem(args) -> None:
+    quadro = cv2.imread(args.arquivo)
+    if quadro is None:
+        sys.exit(f"Não foi possível ler {args.arquivo}")
+    pipe = PipelineEmocoes(carregar_modelo(args.modelo))
+    resultados = pipe.processar(quadro, max_faces=10, suavizar=False)
+    print(f"{len(resultados)} rosto(s) encontrado(s)")
+    for i, r in enumerate(resultados):
+        olhos = "olhos" if r.olhos else "caixa"
+        if r.probabilidades is not None:
+            top = np.argsort(r.probabilidades)[::-1][:3]
+            desc = ", ".join(f"{r.emocoes[j]} {r.probabilidades[j] * 100:.0f}%" for j in top)
+            print(f"  rosto {i + 1} {r.caixa} alinhado por {olhos}: {desc}")
+        else:
+            print(f"  rosto {i + 1} {r.caixa} alinhado por {olhos} (sem modelo)")
+    saida = quadro.copy()
+    desenhar_faces(saida, resultados)
+    painel = painel_reconhecer(saida.shape[0], resultados, pipe.modelo is not None)
+    if saida.shape[0] < 600:
+        fator = 600 / saida.shape[0]
+        saida = cv2.resize(saida, (int(saida.shape[1] * fator), 600))
+        painel = painel_reconhecer(600, resultados, pipe.modelo is not None)
+    destino = args.saida or str(Path(args.arquivo).with_name(Path(args.arquivo).stem + "_emocao.png"))
+    cv2.imwrite(destino, np.hstack([saida, painel]))
+    print(f"Resultado salvo em {destino}")
+
+
+def cmd_demo(args) -> None:
+    """Salva cada etapa do pipeline em imagens + um relatório com os números."""
+    quadro = cv2.imread(args.arquivo)
+    if quadro is None:
+        sys.exit(f"Não foi possível ler {args.arquivo}")
+    pasta = Path(args.saida)
+    pasta.mkdir(parents=True, exist_ok=True)
+    modelo = carregar_modelo(args.modelo) if args.modelo or config.MODELO_PADRAO.exists() else None
+    pipe = PipelineEmocoes(modelo)
+    log = []
+
+    def salvar(nome, img):
+        cv2.imwrite(str(pasta / nome), img)
+        log.append(f"[imagem] {nome}")
+
+    cinza = para_cinza(quadro)
+    salvar("01_original.png", quadro)
+    salvar("02_cinza.png", para_uint8(cinza))
+    gx, gy = gradientes(cinza)
+    mag, _ = magnitude_orientacao(gx, gy)
+    salvar("03_sobel_x.png", para_uint8(np.abs(gx) / max(np.abs(gx).max(), 1e-9) * 255))
+    salvar("04_sobel_y.png", para_uint8(np.abs(gy) / max(np.abs(gy).max(), 1e-9) * 255))
+    salvar("05_magnitude_gradiente.png", para_uint8(mag / max(mag.max(), 1e-9) * 255))
+    s = imagem_integral(cinza)
+    salvar("06_imagem_integral.png", para_uint8(s[1:, 1:] / s[-1, -1] * 255))
+    h, w = cinza.shape
+    esc = escalas_deteccao(w, h)
+    log.append(f"Viola-Jones: {len(esc)} escalas, s_k = 1.1^k, de {esc[0]:.2f} a {esc[-1]:.2f}")
+
+    resultados = pipe.processar(quadro, max_faces=10, suavizar=False)
+    deteccao = quadro.copy()
+    desenhar_faces(deteccao, resultados)
+    salvar("07_deteccao.png", deteccao)
+    log.append(f"Faces detectadas: {len(resultados)}")
+    for i, r in enumerate(resultados):
+        pre = f"face{i + 1}"
+        log.append(f"\n{pre}: caixa={r.caixa}  alinhamento por {'olhos' if r.olhos else 'caixa'}")
+        if r.olhos:
+            log.append(f"  olho esquerdo={np.round(r.olhos[0], 1)}  olho direito={np.round(r.olhos[1], 1)}")
+            ang = np.degrees(np.arctan2(*(r.olhos[1] - r.olhos[0])[::-1]))
+            log.append(f"  inclinação θ = {ang:.2f}°")
+        log.append("  M (imagem → face 48×48) =\n" + "\n".join("    " + "  ".join(f"{v:9.4f}" for v in linha)
+                                                         for linha in r.matriz))
+        salvar(f"08_{pre}_alinhada.png", cv2.resize(r.face, (192, 192), interpolation=cv2.INTER_NEAREST))
+        prep = preparar_face(r.face)
+        salvar(f"09_{pre}_preparada.png", cv2.resize(para_uint8(prep * 255), (192, 192),
+                                                      interpolation=cv2.INTER_NEAREST))
+        salvar(f"10_{pre}_hog.png", visualizar_hog(prep))
+        if r.probabilidades is not None:
+            log.append("  probabilidades: " + ", ".join(f"{e}={p:.3f}" for e, p in zip(r.emocoes, r.probabilidades)))
+    (pasta / "relatorio.txt").write_text("\n".join(log), encoding="utf-8")
+    print("\n".join(log))
+    print(f"\nEtapas salvas em {pasta}")
+
+
+# ---------------------------------------------------------------------------
+def main(argv=None) -> None:
+    # Consoles do Windows (cp1252) não têm θ, Σ etc.: troca por "?" em vez de falhar.
+    for fluxo in (sys.stdout, sys.stderr):
+        if hasattr(fluxo, "reconfigure"):
+            fluxo.reconfigure(errors="replace")
+    ap =argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="comando", required=True)
+
+    t = sub.add_parser("treinar", help="treina o classificador a partir de uma base rotulada")
+    t.add_argument("--dados", nargs="+", required=True, help="pasta(s) com subpastas por emoção ou fer2013.csv")
+    t.add_argument("--csv-uso", default=None, help="no fer2013.csv: Training, PublicTest ou PrivateTest")
+    t.add_argument("--limite-por-classe", type=int, default=None)
+    t.add_argument("--validacao", type=float, default=0.1, help="fração separada para validação")
+    t.add_argument("--epocas", type=int, default=60)
+    t.add_argument("--taxa", type=float, default=0.01)
+    t.add_argument("--saida", default=str(config.MODELO_PADRAO))
+    t.set_defaults(func=cmd_treinar)
+
+    a = sub.add_parser("avaliar", help="acurácia e matriz de confusão numa base de teste")
+    a.add_argument("--dados", required=True)
+    a.add_argument("--csv-uso", default=None)
+    a.add_argument("--modelo", default=None)
+    a.set_defaults(func=cmd_avaliar)
+
+    c = sub.add_parser("calibrar", help="grava suas expressões pela webcam e treina um modelo pessoal")
+    c.add_argument("--emocoes", default=None, help="lista separada por vírgulas")
+    c.add_argument("--amostras", type=int, default=40)
+    c.add_argument("--pasta", default=str(config.PASTA_DADOS / "calibracao"))
+    c.add_argument("--extra", nargs="*", help="bases adicionais para treinar junto (ex.: fer2013/train)")
+    c.add_argument("--camera", type=int, default=0)
+    c.add_argument("--epocas", type=int, default=80)
+    c.add_argument("--taxa", type=float, default=0.01)
+    c.add_argument("--saida", default=str(config.MODELO_PADRAO))
+    c.set_defaults(func=cmd_calibrar)
+
+    v = sub.add_parser("camera", help="reconhecimento em tempo real e jogo 'Imite a emoção'")
+    v.add_argument("--modelo", default=None)
+    v.add_argument("--camera", type=int, default=0)
+    v.set_defaults(func=cmd_camera)
+
+    i = sub.add_parser("imagem", help="classifica as faces de uma foto")
+    i.add_argument("arquivo")
+    i.add_argument("--modelo", default=None)
+    i.add_argument("--saida", default=None)
+    i.set_defaults(func=cmd_imagem)
+
+    d = sub.add_parser("demo", help="salva as etapas matemáticas do pipeline para uma foto")
+    d.add_argument("arquivo")
+    d.add_argument("--modelo", default=None)
+    d.add_argument("--saida", default="saida_demo")
+    d.set_defaults(func=cmd_demo)
+
+    args = ap.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

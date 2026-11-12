@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+saida_demo/
+*_emocao.png
+
+# Imagens de pessoas e bases baixadas (dados pessoais / licença própria)
+dados/*
+!dados/.gitkeep
+
+# Modelos treinados podem ser gerados localmente
+modelos/*.npz
