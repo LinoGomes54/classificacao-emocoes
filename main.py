@@ -7,6 +7,7 @@ Uso (veja README.md):
     python main.py avaliar --dados fer2013/test  # acurácia e matriz de confusão
     python main.py imagem foto.jpg               # classifica uma foto
     python main.py demo foto.jpg                 # salva cada etapa matemática do pipeline
+    python main.py explicar foto.jpg             # mostra com números como a IA decide
 """
 
 from __future__ import annotations
@@ -327,6 +328,97 @@ def cmd_demo(args) -> None:
     print(f"\nEtapas salvas em {pasta}")
 
 
+def cmd_explicar(args) -> None:
+    """Mostra, com números, como cada IA do sistema processa uma foto.
+
+    1) Detector Viola-Jones: reexecutado em NumPy a partir do modelo do OpenCV.
+    2) Classificador de emoções: HOG → PCA → escores → softmax.
+    """
+    from emocoes.caracteristicas import hog
+    from emocoes.modelo import softmax
+    from emocoes.viola_jones import CascataHaar, desenhar_caracteristicas, detectar, explicar_janela
+
+    quadro = cv2.imread(args.arquivo)
+    if quadro is None:
+        sys.exit(f"Não foi possível ler {args.arquivo}")
+    pasta = Path(args.saida)
+    pasta.mkdir(parents=True, exist_ok=True)
+    cinza = para_uint8(para_cinza(quadro))
+    log = []
+
+    # ---- 1. Detector de faces ------------------------------------------------
+    cascata = CascataHaar.carregar()
+    t0 = time.time()
+    menor = max(48, min(cinza.shape) // 8)
+    res = detectar(cascata, cinza, tamanho_min=menor)
+    dt = time.time() - t0
+    ref = PipelineEmocoes().detectar_faces(cinza)
+    log += ["=== 1. DETECTOR DE FACES (Viola-Jones) ===",
+            f"Modelo: {len(cascata.estagios)} estágios, {cascata.total_fracos} classificadores fracos "
+            f"(características de Haar), janela 24×24.",
+            f"Escalas varridas: {len(res.escalas)} (de {res.escalas[0]:.2f} a {res.escalas[-1]:.2f}, fator 1,1)",
+            f"Janelas avaliadas: {res.rastro.janelas_avaliadas}",
+            f"Classificadores fracos calculados: {res.rastro.classificadores_avaliados} "
+            f"(sem a cascata seriam {res.rastro.janelas_avaliadas * cascata.total_fracos})",
+            "Funil (janelas que ENTRAM em cada estágio):"]
+    for k, n in enumerate(res.rastro.sobreviventes):
+        log.append(f"  estágio {k + 1:2d}: {n:7d} janelas ({len(cascata.estagios[k].theta):3d} classificadores)")
+    log += [f"Janelas aprovadas nos 25 estágios, agrupadas: {res.caixas} (vizinhos: {res.vizinhos})",
+            f"OpenCV (mesmo modelo, código C++): {ref}",
+            f"Tempo da nossa versão em NumPy: {dt:.2f} s"]
+
+    if res.caixas:
+        x, y, w, h = res.caixas[0]
+        rosto = cv2.resize(cinza[y:y + h, x:x + w], (24, 24), interpolation=cv2.INTER_AREA)
+        somas_rosto = explicar_janela(cascata, rosto)
+        # uma janela de fundo do mesmo tamanho, à direita do rosto (ou à esquerda)
+        fx = x + 2 * w if x + 3 * w <= cinza.shape[1] else max(0, x - 2 * w)
+        fundo = cv2.resize(cinza[y:y + h, fx:fx + w], (24, 24), interpolation=cv2.INTER_AREA)
+        somas_fundo = explicar_janela(cascata, fundo)
+        log += ["", "Soma dos votos H_k em cada estágio (aprova se H_k ≥ T_k):",
+                "  estágio      T_k    rosto     fundo"]
+        for k, est in enumerate(cascata.estagios):
+            f = "" if np.isnan(somas_fundo[k]) else f"{somas_fundo[k]:9.3f}"
+            log.append(f"  {k + 1:7d} {est.limiar:8.3f} {somas_rosto[k]:8.3f} {f}")
+        reprovado = int(np.argmax(np.isnan(somas_fundo))) if np.isnan(somas_fundo).any() else None
+        if reprovado is not None:
+            log.append(f"  → a janela de fundo foi eliminada no estágio {reprovado} e não chega aos seguintes.")
+        cv2.imwrite(str(pasta / "haar_estagio1_rosto.png"), desenhar_caracteristicas(cascata, rosto))
+        cv2.imwrite(str(pasta / "haar_janela_fundo.png"), cv2.resize(fundo, (288, 288),
+                                                                      interpolation=cv2.INTER_NEAREST))
+        log.append("[imagem] haar_estagio1_rosto.png — as 4 primeiras características do estágio 1 sobre o rosto")
+
+    # ---- 2. Classificador de emoções ------------------------------------------
+    modelo = carregar_modelo(args.modelo) if args.modelo or config.MODELO_PADRAO.exists() else None
+    pipe = PipelineEmocoes(modelo)
+    resultados = pipe.processar(quadro, max_faces=1, suavizar=False)
+    log += ["", "=== 2. CLASSIFICADOR DE EMOÇÕES ==="]
+    if not resultados:
+        log.append("Nenhum rosto para classificar.")
+    elif modelo is None:
+        log.append("Sem modelo treinado (rode calibrar ou treinar).")
+    else:
+        r = resultados[0]
+        xv = hog(preparar_face(r.face))
+        z = modelo.pca.transformar(xv[None])[0]
+        escores = z @ modelo.clf.w + modelo.clf.b
+        p = softmax(escores[None])[0]
+        log += [f"Vetor HOG: {xv.size} valores (norma {np.linalg.norm(xv):.3f})",
+                f"PCA: projeta em {z.size} componentes (z = Λ^-1/2 Vᵀ(x − μ)); primeiros: "
+                + ", ".join(f"{v:+.2f}" for v in z[:5]),
+                "Escores s_c = zᵀW_c + b_c e probabilidades P_c = e^(s_c) / Σ e^(s_j):",
+                "  emoção       escore   e^escore   probabilidade"]
+        exps = np.exp(escores - escores.max())
+        for e, s_, ex, pc in sorted(zip(modelo.emocoes, escores, exps, p), key=lambda t: -t[3]):
+            log.append(f"  {e:10s} {s_:8.3f} {ex:10.4f}   {pc * 100:6.1f}%")
+        log.append(f"Decisão: {modelo.emocoes[int(np.argmax(p))]} "
+                   f"({'confiança suficiente' if p.max() >= config.LIMIAR_CONFIANCA else 'abaixo do limiar de 40%: Não tenho certeza'})")
+
+    (pasta / "explicacao.txt").write_text("\n".join(log), encoding="utf-8")
+    print("\n".join(log))
+    print(f"\nArquivos salvos em {pasta}")
+
+
 # ---------------------------------------------------------------------------
 def main(argv=None) -> None:
     # Consoles do Windows (cp1252) não têm θ, Σ etc.: troca por "?" em vez de falhar.
@@ -379,6 +471,12 @@ def main(argv=None) -> None:
     d.add_argument("--modelo", default=None)
     d.add_argument("--saida", default="saida_demo")
     d.set_defaults(func=cmd_demo)
+
+    e = sub.add_parser("explicar", help="mostra com números como a IA detecta o rosto e decide a emoção")
+    e.add_argument("arquivo")
+    e.add_argument("--modelo", default=None)
+    e.add_argument("--saida", default="saida_explicar")
+    e.set_defaults(func=cmd_explicar)
 
     args = ap.parse_args(argv)
     args.func(args)

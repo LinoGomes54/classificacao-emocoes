@@ -548,9 +548,9 @@ H += (tabela([
 H.append(Spacer(1, 6))
 H += (tabela([
     ["Integrante", "Responsabilidades principais"],
-    ["[Integrante 1]", "Modelagem em Álgebra Linear; filtros, alinhamento e HOG."],
-    ["[Integrante 2]", "Recorrências e demonstrações; imagem integral, suavização e rasterização."],
-    ["[Integrante 3]", "Classificador (PCA + softmax), treino e interface assistiva."],
+    ["Johan Victor Prazeres Santos", "Modelagem em Álgebra Linear; filtros, alinhamento e HOG."],
+    ["Lino Menezes de Castro", "Recorrências e demonstrações; imagem integral, suavização e rasterização."],
+    ["Morgana dos Santos Martins", "Classificador (PCA + softmax), treino e interface assistiva."],
 ], [4.0, 12.0], legenda="Tabela 3 — Divisão de tarefas da equipe (ajustar conforme o grupo)."))
 
 H += referencias(REFERENCIAS_BASE)

@@ -216,15 +216,15 @@ def eq_matrizes(partes: list, numero: str | None = None) -> Table:
 # ---------------------------------------------------------------------------
 # Documento
 # ---------------------------------------------------------------------------
-EQUIPE = ["[Nome do integrante 1] — RA [000000]", "[Nome do integrante 2] — RA [000000]",
-          "[Nome do integrante 3] — RA [000000]"]
+EQUIPE = ["Johan Victor Prazeres Santos — RA 1272312828", "Lino Menezes de Castro — RA 12723114033",
+          "Morgana dos Santos Martins — RA 12723116583"]
 TITULO = "Classificação de Emoções Faciais via IA:<br/>Tecnologia Assistiva para o Transtorno do Espectro Autista"
 
 
 def capa(subtitulo: str, entrega: str, data: str) -> list:
     return [
         Spacer(1, 1.0 * cm),
-        p("[NOME DA INSTITUIÇÃO]", "capa"),
+        p("UNIFACS — Campus Santa Mônica", "capa"),
         p("Estruturas Matemáticas e Computação Gráfica — 2026.2", "capa"),
         p("Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel", "capa"),
         Spacer(1, 3.2 * cm),

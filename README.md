@@ -1,9 +1,9 @@
 # Classificação de Emoções Faciais via IA: Tecnologia Assistiva para o TEA
 
-Projeto A3 — **Estruturas Matemáticas e Computação Gráfica** (2026.2)
+UNIFACS — Campus Santa Mônica · Projeto A3 — **Estruturas Matemáticas e Computação Gráfica** (2026.2)
 Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel
 
-**Equipe:** _[Integrante 1]_ · _[Integrante 2]_ · _[Integrante 3]_
+**Equipe:** Johan Victor Prazeres Santos (RA 1272312828) · Lino Menezes de Castro (RA 12723114033) · Morgana dos Santos Martins (RA 12723116583)
 
 ---
 
@@ -53,12 +53,13 @@ equivalente do OpenCV nos testes automáticos:
 | HOG com imagens integrais | `caracteristicas.py` | `test_hog_*`, `test_histogramas_celulas_integral_vs_direto` |
 | PCA (autovetores da covariância) | `modelo.py` · `PCA` | `test_pca_ortonormal_e_variancia` |
 | Regressão softmax + gradiente | `modelo.py` · `RegressaoSoftmax` | `test_gradiente_softmax_numerico` |
+| Detector Viola-Jones (Haar + cascata AdaBoost) refeito a partir do modelo do OpenCV | `viola_jones.py` | `test_mesma_face_que_opencv` e mais 5 |
 
 ## Estrutura do repositório
 
 ```
 emocoes-tea/
-├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo
+├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo, explicar
 ├── requirements.txt
 ├── emocoes/
 │   ├── config.py           # emoções, cores, frases, parâmetros
@@ -68,8 +69,9 @@ emocoes-tea/
 │   ├── modelo.py           # PCA + regressão softmax (NumPy) e persistência .npz
 │   ├── dataset.py          # leitura do FER-2013 (pastas ou CSV) e das calibrações
 │   ├── pipeline.py         # detecção, alinhamento e classificação de um quadro
-│   └── interface.py        # painel assistivo, pictogramas, jogo "Imite a emoção"
-├── tests/                  # 28 testes (pytest)
+│   ├── interface.py        # painel assistivo, pictogramas, jogo "Imite a emoção"
+│   └── viola_jones.py      # detector de faces refeito em NumPy, para explicar a IA
+├── tests/                  # 34 testes (pytest)
 ├── modelos/                # modelos treinados (.npz)
 ├── dados/                  # bases e calibrações (não versionar imagens de pessoas)
 └── docs/                   # relatórios das entregas em PDF
@@ -171,6 +173,25 @@ Salva **cada etapa matemática** do pipeline (cinza, Sobel X/Y, magnitude do gra
 integral, detecção, face alinhada, face pré-processada, HOG) e um `relatorio.txt` com a matriz de
 alinhamento M, o ângulo θ dos olhos e as escalas do detector. Útil para o relatório e para a
 apresentação.
+
+## Como a IA decide (comando explicar)
+
+```bash
+python main.py explicar foto.jpg
+```
+
+Mostra, com os números reais daquela foto, como cada parte de IA processa a imagem:
+
+- **Detector de faces (Viola-Jones):** o modelo treinado do OpenCV (25 estágios, 2.913 classificadores fracos) é lido
+  e executado em NumPy (`emocoes/viola_jones.py`). O relatório traz:
+  - quantas janelas entram em cada estágio;
+  - a soma dos votos de uma janela de rosto e de uma de fundo;
+  - as características de Haar desenhadas sobre o rosto;
+  - a comparação com o detector do OpenCV.
+- **Classificador de emoções:** vetor HOG, projeção PCA, escores de cada emoção e a conta da softmax.
+
+Em tempo real o app usa o detector compilado do OpenCV, que é o mesmo modelo e bem mais rápido. A versão em NumPy
+existe para explicar e conferir a IA.
 
 ## Testes
 
