@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 saida_demo/
+saida_explicar/
 *_emocao.png
 
 # Imagens de pessoas e bases baixadas (dados pessoais / licença própria)
