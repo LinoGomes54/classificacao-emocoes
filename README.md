@@ -1,6 +1,6 @@
 # Classificação de Emoções Faciais via IA: Tecnologia Assistiva para o TEA
 
-Projeto A3 — **Estruturas Matemáticas e Computação Gráfica** (2026.2)
+UNIFACS — Campus Santa Mônica · Projeto A3 — **Estruturas Matemáticas e Computação Gráfica** (2026.2)
 Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel
 
 **Equipe:** Johan Victor Prazeres Santos (RA 1272312828) · Lino Menezes de Castro (RA 12723114033) · Morgana dos Santos Martins (RA 12723116583)

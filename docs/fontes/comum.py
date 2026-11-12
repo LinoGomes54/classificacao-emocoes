@@ -224,7 +224,7 @@ TITULO = "Classificação de Emoções Faciais via IA:<br/>Tecnologia Assistiva 
 def capa(subtitulo: str, entrega: str, data: str) -> list:
     return [
         Spacer(1, 1.0 * cm),
-        p("[NOME DA INSTITUIÇÃO]", "capa"),
+        p("UNIFACS — Campus Santa Mônica", "capa"),
         p("Estruturas Matemáticas e Computação Gráfica — 2026.2", "capa"),
         p("Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel", "capa"),
         Spacer(1, 3.2 * cm),
