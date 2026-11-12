@@ -186,7 +186,65 @@ def telas() -> None:
     cv2.imwrite(str(FIG / "tela_jogo.png"), np.hstack([quadro2, jogo.painel(600, 0.45)]))
 
 
+def viola_jones() -> dict:
+    """Figuras da explicação do detector (reimplementação em emocoes/viola_jones.py)."""
+    from emocoes.viola_jones import CascataHaar, desenhar_caracteristicas, detectar, explicar_janela
+
+    foto = cv2.imread(str(FIG / "foto_exemplo_nasa.png"))
+    cinza = para_uint8(para_cinza(foto))
+    cascata = CascataHaar.carregar()
+    res = detectar(cascata, cinza, tamanho_min=max(48, min(cinza.shape) // 8))
+    x, y, w, h = res.caixas[0]
+    rosto = cv2.resize(cinza[y:y + h, x:x + w], (24, 24), interpolation=cv2.INTER_AREA)
+    fundo = cv2.resize(cinza[y:y + h, x + 2 * w:x + 3 * w], (24, 24), interpolation=cv2.INTER_AREA)
+    somas_rosto = explicar_janela(cascata, rosto)
+    somas_fundo = explicar_janela(cascata, fundo)
+
+    # 1) Características do estágio 1 sobre o rosto
+    painel = desenhar_caracteristicas(cascata, rosto, estagio=0, quantas=4)
+    lado = painel.shape[0]
+    fig, eixos = plt.subplots(1, 4, figsize=(10, 2.9))
+    for i, ax in enumerate(eixos):
+        ax.imshow(rgb(painel[:, i * lado:(i + 1) * lado]))
+        j = cascata.estagios[0].caracteristica[i]
+        pesos = [r[4] for r in cascata.retangulos[j] if r[4] != 0]
+        ax.set_title(f"característica {j} (pesos {', '.join(f'{p:+.0f}' for p in pesos)})", fontsize=9)
+        ax.axis("off")
+    fig.tight_layout()
+    fig.savefig(FIG / "haar_caracteristicas.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+    # 2) Funil da cascata e votos por estágio
+    funil = res.rastro.sobreviventes
+    k = np.arange(1, len(cascata.estagios) + 1)
+    fig, eixos = plt.subplots(1, 2, figsize=(11, 3.2))
+    eixos[0].bar(k[:len(funil)], funil, color="#3a6ea5")
+    eixos[0].set_yscale("log")
+    eixos[0].set_yticks([10, 100, 1000, 10000, 100000])
+    eixos[0].yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
+        lambda v, _: f"{int(v):,}".replace(",", ".")))
+    eixos[0].yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    eixos[0].set_xlabel("estágio da cascata")
+    eixos[0].set_ylabel("janelas que entram (escala log)")
+    eixos[0].set_title(f"{funil[0]:,} janelas → {len(res.caixas)} rosto".replace(",", "."), fontsize=10)
+    limiares = [e.limiar for e in cascata.estagios]
+    eixos[1].plot(k, limiares, "--", color="#b0573f", lw=1.2, label="limiar $T_k$")
+    eixos[1].plot(k, somas_rosto, "o-", color="#3a6ea5", ms=3.5, lw=1.5, label="janela do rosto: $H_k$")
+    eixos[1].plot([1], [somas_fundo[0]], "s", color="#7a7a7a", ms=6, label="janela de fundo (eliminada)")
+    eixos[1].set_xlabel("estágio da cascata")
+    eixos[1].set_ylabel("soma dos votos")
+    eixos[1].legend(fontsize=8, frameon=False)
+    for ax in eixos:
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(FIG / "haar_funil.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    return {"funil": funil, "caixa": res.caixas[0], "aval": res.rastro.classificadores_avaliados,
+            "janelas": res.rastro.janelas_avaliadas, "fundo1": somas_fundo[0], "rosto1": somas_rosto[0]}
+
+
 if __name__ == "__main__":
+    print(viola_jones())
     info = pipeline_etapas()
     pictogramas()
     suavizacao()

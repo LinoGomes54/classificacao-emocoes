@@ -3,7 +3,7 @@
   "createdOnFiles": {"v": 1, "at": "2026-11-04T15:00:00Z"},
   "lists": "css",
   "title": "Emoções Faciais via IA — Apresentação A3",
-  "order": ["cover", "problema", "proposta", "design-tea", "pipeline", "arquitetura", "filtros", "alinhamento", "classificador", "integral", "suavizacao", "rasterizacao", "testes", "resultados", "demo", "encerramento"],
+  "order": ["cover", "problema", "proposta", "design-tea", "pipeline", "arquitetura", "filtros", "alinhamento", "classificador", "ia-detector", "integral", "suavizacao", "rasterizacao", "testes", "resultados", "demo", "encerramento"],
   "sections": {
     "s1": {"description": "O problema: reconhecer emoções no rosto é difícil para muitas pessoas no espectro autista.", "start": "cover"},
     "s2": {"description": "A solução: um app assistivo com reconhecimento, jogo e calibração pessoal.", "start": "proposta"},

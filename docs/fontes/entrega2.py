@@ -15,7 +15,7 @@ from reportlab.lib import colors  # noqa: E402
 from reportlab.pdfbase.pdfmetrics import stringWidth  # noqa: E402
 
 from comum import (AZUL, RAIZ, REFERENCIAS_BASE, KeepTogether, PageBreak, Spacer, capa, codigo,  # noqa: E402
-                   construir, figura, h1, h2, h3, itens, p, referencias, tabela)
+                   construir, eq, figura, h1, h2, h3, itens, p, referencias, tabela)
 
 # ---------------------------------------------------------------------------
 # Diagramas vetoriais
@@ -193,7 +193,7 @@ H.append(h1("Sumário"))
 for linha in ["1  Visão geral", "2  Requisitos", "3  Arquitetura do sistema", "4  Pipeline de captura e tratamento de imagens",
               "5  Fluxos de treino e de interação", "6  Pseudocódigo dos algoritmos centrais",
               "7  Especificação das bibliotecas", "8  Organização do código-fonte", "9  Plano de testes e evidências",
-              "10  Próximos passos", "Referências"]:
+              "10  Como a IA processa a imagem", "11  Próximos passos", "Referências"]:
     H.append(p(linha, "corpo0"))
 H.append(PageBreak())
 
@@ -450,12 +450,19 @@ H.append(p(
     "<b>Funções do OpenCV usadas apenas como referência (testes).</b> cvtColor, filter2D, Sobel, GaussianBlur, "
     "equalizeHist, warpAffine, integral e floodFill. Nenhuma delas é chamada no pipeline de produção, onde as "
     "implementações próprias as substituem."))
+H.append(p(
+    "<b>O detector de faces.</b> O <font name='Codigo'>detectMultiScale</font> é a única função de IA de terceiros "
+    "no caminho de produção, e é usado em tempo real por ser compilado em C++. Para explicar o que ele faz, o "
+    "projeto <b>reimplementou a mesma inferência em NumPy</b> (<font name='Codigo'>emocoes/viola_jones.py</font>), "
+    "lendo o modelo treinado do próprio OpenCV. As duas versões encontram o mesmo rosto (Seção 10)."))
 
 # ---------------------------------------------------------------------------
 H.append(h1("8  Organização do código-fonte"))
 H += tabela([
     ["Arquivo", "Responsabilidade", "Principais elementos"],
-    ["main.py", "Linha de comando e laço da câmera", "calibrar, camera, treinar, avaliar, imagem, demo"],
+    ["main.py", "Linha de comando e laço da câmera", "calibrar, camera, treinar, avaliar, imagem, demo, explicar"],
+    ["emocoes/viola_jones.py", "Detector de faces explicado", "CascataHaar (lê o modelo XML), avaliar_janelas, "
+     "detectar, explicar_janela, desenhar_caracteristicas"],
     ["emocoes/config.py", "Constantes do sistema", "EMOCOES, FRASES, CORES_BGR, parâmetros do HOG e da suavização"],
     ["emocoes/algebra.py", "Álgebra Linear aplicada", "para_cinza, convoluir2d, kernel_gaussiano, SOBEL_X/Y, "
      "equalizar_histograma, translacao, rotacao, escala, reflexao_horizontal, transformar_imagem"],
@@ -469,7 +476,8 @@ H += tabela([
     ["emocoes/pipeline.py", "Orquestração da visão", "ResultadoFace, matriz_alinhamento, matriz_recorte, "
      "PipelineEmocoes"],
     ["emocoes/interface.py", "Interface assistiva", "pictograma, painel_reconhecer, JogoImitar, painel_detalhes"],
-    ["tests/", "28 testes automatizados", "test_algebra, test_recorrencia, test_modelo, test_pipeline"],
+    ["tests/", "34 testes automatizados", "test_algebra, test_recorrencia, test_modelo, test_pipeline, "
+     "test_viola_jones"],
     ["docs/fontes/", "Geração dos relatórios", "figuras.py, entrega1.py, entrega2.py"],
 ], [3.7, 3.9, 8.4], legenda="Tabela 5 — Módulos do repositório.")
 
@@ -493,7 +501,11 @@ H += tabela([
      "passou"],
     ["Pipeline e interface (3)", "quadro sem rosto; alinhamento por caixa; pictogramas preenchidos com a cor "
      "correta; painéis", "—", "passou"],
-], [2.6, 7.4, 3.8, 2.2], legenda="Tabela 6 — Plano de testes (28 testes; execução: 28 aprovados).")
+    ["Viola-Jones (6)", "modelo lido (25 estágios, 2913 classificadores); característica por imagem integral = "
+     "soma direta; normalização = desvio-padrão; janela lisa rejeitada cedo; mesmo rosto que o OpenCV (IoU &gt; "
+     "0,9) e janela do rosto aprovada nos 25 estágios; agrupamento", "cv2.CascadeClassifier; Corolário 1",
+     "passou"],
+], [2.6, 7.4, 3.8, 2.2], legenda="Tabela 6 — Plano de testes (34 testes; execução: 34 aprovados).")
 H.append(Spacer(1, 6))
 H.append(h3("Testes de integração realizados"))
 H += itens([
@@ -512,7 +524,157 @@ H.append(figura("tela_reconhecer.png", 14.5,
 H.append(figura("tela_jogo.png", 14.5, "Figura 8 — Modo Jogo \"Imite a emoção\", com a barra de progresso do acerto."))
 
 # ---------------------------------------------------------------------------
-H.append(h1("10  Próximos passos (Entrega 3)"))
+H.append(PageBreak())
+H.append(h1("10  Como a IA processa a imagem"))
+H.append(p(
+    "O sistema usa inteligência artificial em dois pontos: para <b>encontrar o rosto</b> na imagem e para "
+    "<b>decidir a emoção</b>. Nos dois casos, a IA é um conjunto de parâmetros numéricos aprendidos a partir de "
+    "exemplos e aplicados por operações matemáticas fixas. Esta seção mostra quais são esses parâmetros, como "
+    "cada decisão é calculada e os números reais que o protótipo produz para a foto da Figura 3. Os valores "
+    "podem ser reproduzidos com <font name='Codigo'>python main.py explicar foto.jpg</font>."))
+H += tabela([
+    ["Componente", "Técnica", "Quem treinou", "O que foi aprendido", "Como explicamos"],
+    ["Detector de faces", "Cascata de classificadores (Viola-Jones, AdaBoost)", "Autores do OpenCV, com milhares de "
+     "rostos e não rostos", "Retângulos, pesos, limiares e votos de 2913 classificadores fracos em 25 estágios",
+     "Inferência reimplementada em NumPy; Seção 10.1"],
+    ["Detector de olhos", "Mesma técnica", "Autores do OpenCV", "Idem, para olhos", "Mesmo princípio da 10.1"],
+    ["Classificador de emoções", "PCA + regressão softmax", "A equipe (FER-2013 e calibração)",
+     "μ, V, Λ (PCA) e W, b (softmax)", "Entrega 1, seções 6.6 e 6.7; Seção 10.2"],
+], [2.6, 3.2, 3.0, 4.0, 3.2], legenda="Tabela 7 — Onde há IA no sistema.")
+
+H.append(h2("10.1  Detector de faces Viola-Jones, passo a passo"))
+H.append(p(
+    "O modelo treinado é o arquivo <font name='Codigo'>haarcascade_frontalface_default.xml</font>, que acompanha "
+    "o OpenCV. Ele descreve um classificador para janelas de 24×24 pixels, organizado em <b>25 estágios</b> com "
+    "<b>2.913 classificadores fracos</b> no total (9 no primeiro estágio e 200 no último). Para decidir se uma "
+    "janela <i>J</i> contém um rosto, a IA executa as etapas abaixo (VIOLA; JONES, 2001; 2004)."))
+H.append(h3("1. Característica de Haar"))
+H.append(p(
+    "Cada característica é formada por 2 ou 3 retângulos <i>r</i> com pesos <i>w<sub>r</sub></i> (no modelo, "
+    "−1 para o retângulo maior e +2 ou +3 para o menor):"))
+H.append(eq("<i>f<sub>j</sub></i>(<i>J</i>) = Σ<sub><i>r</i></sub> <i>w<sub>r</sub></i> · soma(<i>J</i>, <i>r</i>)", "21"))
+H.append(p(
+    "Cada soma de retângulo sai da imagem integral com 4 acessos (Corolário 1 da Entrega 1). Por isso uma "
+    "característica custa o mesmo para qualquer tamanho de retângulo. Na Figura 9, a primeira característica "
+    "compara a faixa dos olhos (mais escura) com a faixa da testa e das bochechas (mais clara).", "corpo0"))
+H.append(figura("haar_caracteristicas.png", 15.5,
+                "Figura 9 — As 4 primeiras características do estágio 1 sobre o rosto detectado, reduzido a 24×24. "
+                "Em azul, os retângulos de peso −1; em laranja, os de peso positivo."))
+H.append(h3("2. Normalização pelo contraste"))
+H.append(p(
+    "Para que a decisão não dependa da iluminação, o valor é dividido pelo desvio-padrão da janela, calculado "
+    "com uma segunda imagem integral, a dos quadrados dos pixels (região interna 22×22, <i>A</i> = 484 pixels):"))
+H.append(eq("σ<sub><i>J</i></sub> = ( <i>A</i> · Σ<i>x</i><super>2</super> − (Σ<i>x</i>)<super>2</super> )"
+            "<super>1/2</super>,     <i>g<sub>j</sub></i> = <i>f<sub>j</sub></i> / σ<sub><i>J</i></sub>", "22"))
+H.append(h3("3. Classificador fraco"))
+H.append(p(
+    "Cada classificador fraco é um \"toco\" de árvore de decisão: compara a característica normalizada com um "
+    "limiar aprendido θ<sub><i>j</i></sub> e devolve um de dois votos aprendidos:"))
+H.append(eq("<i>h<sub>j</sub></i>(<i>J</i>) = <i>a<sub>j</sub></i>, se <i>g<sub>j</sub></i>(<i>J</i>) &lt; "
+            "θ<sub><i>j</i></sub>;     <i>h<sub>j</sub></i>(<i>J</i>) = <i>b<sub>j</sub></i>, caso contrário", "23"))
+H.append(p(
+    "Exemplo do modelo: o primeiro classificador do estágio 1 usa θ = −0,0315, <i>a</i> = 2,088 e "
+    "<i>b</i> = −2,217.", "corpo0"))
+H.append(h3("4. Estágio (combinação por AdaBoost)"))
+H.append(p("Os votos dos classificadores do estágio <i>k</i> são somados e comparados com o limiar do estágio:"))
+H.append(eq("<i>H<sub>k</sub></i>(<i>J</i>) = Σ<sub><i>j</i> ∈ estágio <i>k</i></sub> <i>h<sub>j</sub></i>(<i>J</i>);"
+            "     a janela segue se <i>H<sub>k</sub></i>(<i>J</i>) ≥ <i>T<sub>k</sub></i>", "24"))
+H.append(p(
+    "No treino, o AdaBoost (FREUND; SCHAPIRE, 1997) escolhe as características uma de cada vez. A cada rodada "
+    "<i>t</i>, ele pega a característica e o limiar com menor erro ponderado ε<sub><i>t</i></sub>, dá a ela um "
+    "peso de voto α<sub><i>t</i></sub> = ½ ln((1 − ε<sub><i>t</i></sub>)/ε<sub><i>t</i></sub>) e aumenta o peso "
+    "dos exemplos que ela errou (<i>w<sub>i</sub></i> ← <i>w<sub>i</sub></i> · e<super>−α<sub><i>t</i></sub> "
+    "<i>y<sub>i</sub></i> <i>h<sub>t</sub></i>(<i>x<sub>i</sub></i>)</super>, depois normalizados). Assim, a "
+    "rodada seguinte se concentra nos casos difíceis. O modelo do OpenCV usa uma variante em que cada folha "
+    "guarda diretamente um voto real (<i>a<sub>j</sub></i>, <i>b<sub>j</sub></i>).", "corpo0"))
+H.append(h3("5. Cascata"))
+H.append(p(
+    "Uma janela só é declarada rosto se passar nos 25 estágios, e é descartada no primeiro em que falhar. Se o "
+    "estágio <i>k</i> aprova uma fração <i>d<sub>k</sub></i> dos rostos e <i>f<sub>k</sub></i> do fundo, a "
+    "cascata inteira tem"))
+H.append(eq("<i>D</i> = Π<sub><i>k</i>=1</sub><super>25</super> <i>d<sub>k</sub></i>,     "
+            "<i>F</i> = Π<sub><i>k</i>=1</sub><super>25</super> <i>f<sub>k</sub></i>", "25"))
+H.append(p(
+    "Com as metas típicas do treino de cascatas no OpenCV (<i>d<sub>k</sub></i> ≥ 0,995 e <i>f<sub>k</sub></i> ≤ 0,5), "
+    "isso dá <i>D</i> ≥ 0,995<super>25</super> ≈ 0,88 e <i>F</i> ≤ 0,5<super>25</super> ≈ 3·10<super>−8</super>. "
+    "Cada estágio é fraco, mas o produto é muito seletivo. E como os primeiros estágios são baratos, a maioria das "
+    "janelas sai cedo.", "corpo0"))
+H.append(h3("6. Varredura e agrupamento"))
+H.append(p(
+    "A janela percorre a imagem em todas as posições (passo de 2 pixels, ou 1 nas escalas maiores que 2) e em "
+    "escalas <i>s<sub>k</sub></i> = 1,1<super><i>k</i></super> (Teorema 3 da Entrega 1). A imagem é reduzida pela "
+    "matriz <i>T</i>(−½)·<i>S</i>(1/<i>s</i>)·<i>T</i>(½) e interpolação bilinear. As janelas aprovadas que se "
+    "sobrepõem são agrupadas, e um grupo só vira detecção se tiver mais de 5 membros."))
+H.append(h3("Números reais para a foto da Figura 3"))
+H += tabela([
+    ["Medida", "Valor"],
+    ["Escalas varridas (rosto mínimo de 64 pixels)", "21, de 2,85 a 19,19"],
+    ["Janelas avaliadas", "112.046"],
+    ["Eliminadas no estágio 1", "54.780 (48,9%)"],
+    ["Chegam ao estágio 6", "5.889 (5,3%)"],
+    ["Aprovadas nos 25 estágios", "49, agrupadas em 1 rosto com 44 vizinhos"],
+    ["Classificadores fracos calculados", "5.269.839 (sem a cascata seriam 326.389.998, ou seja, 1,6%)"],
+    ["Rosto encontrado (nossa versão / OpenCV)", "(176, 66, 96, 96) / (176, 66, 96, 96)"],
+    ["Janela do rosto, estágio 1", "H<sub>1</sub> = 7,17 ≥ T<sub>1</sub> = −5,04: aprovada"],
+    ["Janela de fundo ao lado do rosto, estágio 1", "H<sub>1</sub> = −6,66 &lt; T<sub>1</sub> = −5,04: eliminada"],
+], [8.0, 8.0], legenda="Tabela 8 — Execução da cascata reimplementada em NumPy (cerca de 2 s; o OpenCV em C++ leva "
+                       "alguns milissegundos).")
+H.append(figura("haar_funil.png", 16.0,
+                "Figura 10 — Esquerda: janelas que entram em cada estágio (escala logarítmica). Direita: soma dos "
+                "votos H<sub>k</sub> da janela do rosto em cada estágio, sempre acima do limiar T<sub>k</sub>; a "
+                "janela de fundo é eliminada no estágio 1."))
+H.append(codigo("Algoritmo 11 — AVALIAR_CASCATA(J)   (viola_jones.avaliar_janelas)", """
+S ← IMAGEM_INTEGRAL(J) ; S2 ← IMAGEM_INTEGRAL(J²)
+σ ← sqrt(484 · soma22(S2) − soma22(S)²)              # região interna 22×22
+para k ← 1 até 25:
+    H ← 0
+    para cada classificador fraco (j, θ, a, b) do estágio k:
+        f ← Σ_r w_r · SOMA_RETANGULO(S, r) / σ        # característica de Haar
+        H ← H + (a se f < θ, senão b)
+    se H < T_k: retorna "não é rosto" (eliminada no estágio k)
+retorna "rosto"
+"""))
+
+H.append(h2("10.2  Classificador de emoções: como a decisão é calculada"))
+H.append(p(
+    "Esta é a parte de IA treinada pela própria equipe. O <b>treino</b> ajusta os parâmetros para errar pouco nos "
+    "exemplos rotulados. O PCA calcula μ, <b>V</b> e <b>Λ</b> pela decomposição espectral da covariância, e a "
+    "softmax ajusta <b>W</b> e <b>b</b> por gradiente descendente com Adam, que minimiza a entropia cruzada "
+    "(Entrega 1, eq. 13–14; Algoritmos 6 e 7). A <b>inferência</b> é só a aplicação dessas contas fixas à face "
+    "nova:"))
+H.append(eq("<b>x</b> = HOG(face) ∈ ℝ<super>1764</super>   →   <b>z</b> = <b>Λ</b><super>−1/2</super><b>V</b>"
+            "<super>T</super>(<b>x</b> − μ) ∈ ℝ<super><i>k</i></super>", "26"))
+H.append(eq("<i>s<sub>c</sub></i> = <b>z</b><super>T</super><b>W</b><sub><i>c</i></sub> + <i>b<sub>c</sub></i>"
+            "   →   <i>P<sub>c</sub></i> = e<super><i>s<sub>c</sub></i></super> / "
+            "Σ<sub><i>j</i></sub> e<super><i>s<sub>j</sub></i></super>", "27"))
+H.append(p(
+    "Exemplo real: a face da Figura 3 classificada pelo modelo calibrado da equipe (6 emoções; PCA com 55 "
+    "componentes, que retêm 95% da variância):", "corpo0"))
+H += tabela([
+    ["Emoção", "Escore s_c", "e^(s_c − máx)", "Probabilidade"],
+    ["alegria", "1,794", "1,000", "49,1%"],
+    ["neutro", "1,131", "0,515", "25,3%"],
+    ["medo", "0,461", "0,264", "13,0%"],
+    ["tristeza", "0,129", "0,189", "9,3%"],
+    ["raiva", "−1,241", "0,048", "2,4%"],
+    ["surpresa", "−2,147", "0,019", "1,0%"],
+], [4.0, 4.0, 4.0, 4.0], legenda="Tabela 9 — Escores e probabilidades calculados pelo comando explicar.")
+H.append(p(
+    "A soma da coluna e<super><i>s</i></super> é 2,036, e cada probabilidade é a razão entre o valor da linha e "
+    "essa soma (1,000/2,036 = 49,1%). A decisão é \"alegria\". Como 49,1% está acima do limiar de 40%, a interface "
+    "mostra o rótulo; abaixo de 40% ela mostraria \"Não tenho certeza\"."))
+H.append(h2("10.3  Limites da IA"))
+H += itens([
+    "O detector foi treinado com rostos frontais: rosto de perfil, muito inclinado ou com pouca luz pode não ser "
+    "encontrado.",
+    "O classificador vê apenas a forma dos contornos (HOG) de uma face de 48×48 pixels. Ele não entende contexto "
+    "nem tom de voz.",
+    "As probabilidades medem a confiança do modelo, não a certeza sobre o que a pessoa sente. No FER-2013, até "
+    "pessoas concordam em apenas cerca de 65% dos casos (GOODFELLOW et al., 2013).",
+])
+
+# ---------------------------------------------------------------------------
+H.append(h1("11  Próximos passos (Entrega 3)"))
 H += itens([
     "Treinar o modelo geral com o FER-2013 e registrar a acurácia de teste e a matriz de confusão por classe.",
     "Ajustar os hiperparâmetros (número de épocas, λ, variância retida no PCA, limiar de confiança) com base na "
@@ -522,7 +684,12 @@ H += itens([
     "Organizar o repositório final e gravar a demonstração.",
 ])
 
-H += referencias(REFERENCIAS_BASE)
+H += referencias(REFERENCIAS_BASE + [
+    "FREUND, Y.; SCHAPIRE, R. E. A decision-theoretic generalization of on-line learning and an application to "
+    "boosting. <i>Journal of Computer and System Sciences</i>, v. 55, n. 1, p. 119–139, 1997.",
+    "VIOLA, P.; JONES, M. J. Robust real-time face detection. <i>International Journal of Computer Vision</i>, "
+    "v. 57, n. 2, p. 137–154, 2004.",
+])
 
 if __name__ == "__main__":
     destino = RAIZ / "docs" / "Entrega2_Documento_Tecnico.pdf"
