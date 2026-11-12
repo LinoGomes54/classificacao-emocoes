@@ -1,0 +1,19 @@
+{
+  "v": 4,
+  "createdOnFiles": {"v": 1, "at": "2026-11-04T15:00:00Z"},
+  "lists": "css",
+  "title": "Emoções Faciais via IA — Apresentação A3",
+  "order": ["cover", "problema", "proposta", "design-tea", "pipeline", "arquitetura", "filtros", "alinhamento", "classificador", "integral", "suavizacao", "rasterizacao", "testes", "resultados", "demo", "encerramento"],
+  "sections": {
+    "s1": {"description": "O problema: reconhecer emoções no rosto é difícil para muitas pessoas no espectro autista.", "start": "cover"},
+    "s2": {"description": "A solução: um app assistivo com reconhecimento, jogo e calibração pessoal.", "start": "proposta"},
+    "s3": {"description": "Arquitetura e pipeline de visão computacional.", "start": "pipeline"},
+    "s4": {"description": "Modelo matemático: Álgebra Linear e indução/recorrências.", "start": "filtros"},
+    "s5": {"description": "Testes, resultados, demonstração e conclusão.", "start": "testes"}
+  },
+  "faces": {
+    "domine": {"family": "Domine", "href": "https://fonts.googleapis.com/css2?family=Domine:wght@400..700&display=swap"},
+    "nunito-sans": {"family": "Nunito Sans", "href": "https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap"}
+  },
+  "designSystems": []
+}

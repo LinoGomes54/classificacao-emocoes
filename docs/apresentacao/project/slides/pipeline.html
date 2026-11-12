@@ -1,0 +1,24 @@
+<section id="pipeline" data-transition="fade" style="background:#F6F1EA;color:#1F2A37;font-family:'Nunito Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:700;color:#2F5D8A;letter-spacing:3px;text-transform:uppercase">Visão computacional</p>
+<h2 style="font-family:'Domine', Georgia, serif;font-size:64px;font-weight:700;line-height:1.15">Do quadro da câmera à emoção</h2>
+</div>
+<div style="display:flex;gap:48px;align-items:center">
+<img src="/_blob/b52f4afd237be7d8fdec436e8c4e8242" alt="Oito etapas do pipeline aplicadas a uma foto: quadro, detecção com olhos, gradiente Gx, magnitude, imagem integral, face alinhada 48 por 48, face equalizada e HOG" style="width:1010px;height:590px;object-fit:contain;background:#FBF8F3;border-radius:16px">
+<ol style="flex:1;font-size:28px;line-height:1.5;color:#1F2A37">
+<li>Cinza: y = wᵀp</li>
+<li>Faces: Viola-Jones</li>
+<li>Olhos e alinhamento: matriz M</li>
+<li>Equalização + filtro gaussiano</li>
+<li>HOG: vetor de 1764 valores</li>
+<li>PCA: ~150 dimensões</li>
+<li>Softmax: 7 probabilidades</li>
+<li>Suavização no tempo</li>
+</ol>
+</div>
+<div style="position:absolute;left:128px;bottom:64px;width:1664px;height:34px;display:flex;justify-content:space-between;align-items:center">
+<p style="font-size:24px;color:#5C6570">Foto: Eileen Collins, NASA (domínio público) · saídas reais do protótipo</p>
+<p style="font-size:24px;color:#5C6570">5</p>
+</div>
+<aside>[Integrante 2] — cerca de 1 min. Este é o caminho de cada quadro. Converte para cinza com um produto escalar; detecta a face com Viola-Jones, que usa imagem integral; acha os olhos e alinha o rosto com uma matriz; normaliza o brilho; descreve a forma com HOG; reduz de 1764 para cerca de 150 dimensões com PCA; e a softmax dá a probabilidade de cada uma das 7 emoções. Por fim, suavizamos no tempo. As imagens são saídas reais do nosso código, e cada etapa tem uma formulação matemática que vamos mostrar.</aside>
+</section>

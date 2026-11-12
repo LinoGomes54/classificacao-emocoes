@@ -1,0 +1,40 @@
+<section id="arquitetura" data-transition="fade" style="background:#F6F1EA;color:#1F2A37;font-family:'Nunito Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:700;color:#2F5D8A;letter-spacing:3px;text-transform:uppercase">Arquitetura</p>
+<h2 style="font-family:'Domine', Georgia, serif;font-size:64px;font-weight:700;line-height:1.15">Quatro camadas independentes</h2>
+</div>
+<div style="display:flex;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#EAF1E6;border:1px solid #C9D8C1;border-radius:16px;padding:32px">
+<p style="font-size:24px;font-weight:700;color:#3E6B3A">1 · CAPTURA</p>
+<h3 style="font-family:'Domine', Georgia, serif;font-size:34px;font-weight:700;line-height:1.2">Dados</h3>
+<p style="font-size:26px;line-height:1.4;color:#4A5562">Webcam, fotos, base FER-2013 e calibração pessoal</p>
+<p style="font-size:24px;color:#5C6570">dataset.py</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#E7EDF3;border:1px solid #C7D3DF;border-radius:16px;padding:32px">
+<p style="font-size:24px;font-weight:700;color:#2F5D8A">2 · PROCESSAMENTO</p>
+<h3 style="font-family:'Domine', Georgia, serif;font-size:34px;font-weight:700;line-height:1.2">Visão</h3>
+<p style="font-size:26px;line-height:1.4;color:#4A5562">Detecção, alinhamento, filtros e HOG</p>
+<p style="font-size:24px;color:#5C6570">pipeline.py · algebra.py · recorrencia.py</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#F6EBDC;border:1px solid #E1CFB4;border-radius:16px;padding:32px">
+<p style="font-size:24px;font-weight:700;color:#8A5A1E">3 · MODELO</p>
+<h3 style="font-family:'Domine', Georgia, serif;font-size:34px;font-weight:700;line-height:1.2">Aprendizado</h3>
+<p style="font-size:26px;line-height:1.4;color:#4A5562">PCA e regressão softmax, salvos em um arquivo .npz</p>
+<p style="font-size:24px;color:#5C6570">modelo.py</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#EFE6F3;border:1px solid #D8C8E0;border-radius:16px;padding:32px">
+<p style="font-size:24px;font-weight:700;color:#6A4A7E">4 · APRESENTAÇÃO</p>
+<h3 style="font-family:'Domine', Georgia, serif;font-size:34px;font-weight:700;line-height:1.2">Interface</h3>
+<p style="font-size:26px;line-height:1.4;color:#4A5562">Painel, pictogramas, jogo e tela de detalhes</p>
+<p style="font-size:24px;color:#5C6570">interface.py</p>
+</div>
+</div>
+<div style="display:flex;gap:24px;align-items:center;background:#FBF8F3;border-left:6px solid #2F5D8A;border-radius:8px;padding:28px 36px">
+<p style="font-size:30px;line-height:1.4;color:#1F2A37">Toda a matemática foi escrita à mão em <b>NumPy</b>. O OpenCV fica com câmera, janelas e o detector Haar, e serve de <b>gabarito</b> nos testes.</p>
+</div>
+<div style="position:absolute;left:128px;bottom:64px;width:1664px;height:34px;display:flex;justify-content:space-between;align-items:center">
+<p style="font-size:24px;color:#5C6570">Projeto A3 · Emoções Faciais via IA</p>
+<p style="font-size:24px;color:#5C6570">6</p>
+</div>
+<aside>[Integrante 2] — cerca de 45 s. O código tem quatro camadas, coordenadas pelo main.py, que é a linha de comando. A camada de processamento não conhece a interface, por isso o mesmo pipeline serve para a câmera, para fotos, para o treino e para os testes. Decisão importante: convolução, matrizes, interpolação, imagem integral, HOG, PCA e softmax foram implementados por nós. O OpenCV é usado para a câmera e para o detector de faces, e as funções equivalentes dele servem para conferir as nossas nos testes.</aside>
+</section>

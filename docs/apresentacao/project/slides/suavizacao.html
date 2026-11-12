@@ -1,0 +1,22 @@
+<section id="suavizacao" data-transition="fade" style="background:#F6F1EA;color:#1F2A37;font-family:'Nunito Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:700;color:#2F5D8A;letter-spacing:3px;text-transform:uppercase">Indução e recorrências · 2</p>
+<h2 style="font-family:'Domine', Georgia, serif;font-size:64px;font-weight:700;line-height:1.15">Um rótulo estável, que não pisca</h2>
+</div>
+<div style="display:flex;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:#FBF8F3;border:1px solid #E2DACD;border-radius:16px;padding:24px 36px">
+<p style="font-family:'Domine', Georgia, serif;font-size:36px;line-height:1.3;color:#2F5D8A">P̂ₜ = α Pₜ + (1 − α) P̂ₜ₋₁</p>
+<p style="font-size:26px;line-height:1.4;color:#4A5562">Forma fechada, por indução: o quadro de idade k pesa α(1 − α)ᵏ.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:#FBF8F3;border:1px solid #E2DACD;border-radius:16px;padding:24px 36px">
+<p style="font-size:28px;line-height:1.4;color:#1F2A37"><b>Teorema:</b> se cada Pₜ é uma distribuição de probabilidade, P̂ₜ também é.</p>
+<p style="font-size:26px;line-height:1.4;color:#4A5562">Passo: combinação convexa de duas distribuições.</p>
+</div>
+</div>
+<img src="/_blob/39616bf782c35214865a346c0e6c9a97" alt="Gráfico: a probabilidade bruta oscila muito e a suavizada acompanha a troca de expressão sem saltos; ao lado, pesos que caem geometricamente com a idade do quadro" style="width:1350px;height:371px;object-fit:contain;background:#FBF8F3;border-radius:16px;align-self:center">
+<div style="position:absolute;left:128px;bottom:64px;width:1664px;height:34px;display:flex;justify-content:space-between;align-items:center">
+<p style="font-size:24px;color:#5C6570">Entrega 1 · seção 7.4, Teoremas 4 e 5 · α = 0,35</p>
+<p style="font-size:24px;color:#5C6570">11</p>
+</div>
+<aside>[Integrante 2] — cerca de 45 s. Se o rótulo trocasse a cada quadro, a interface ficaria piscando, o que é ruim para o nosso público. Por isso usamos uma média móvel exponencial. Por indução chegamos à forma fechada: cada quadro antigo pesa α(1 − α) elevado à idade, um decaimento geométrico. Com α = 0,35, em uns 9 quadros o peso fica abaixo de 1%. O segundo teorema garante que o resultado continua sendo uma distribuição de probabilidade, então o limiar de 40% continua fazendo sentido. No gráfico, a linha cinza é o quadro a quadro e a azul é a suavizada.</aside>
+</section>
