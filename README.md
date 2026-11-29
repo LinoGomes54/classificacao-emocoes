@@ -59,7 +59,8 @@ equivalente do OpenCV nos testes automáticos:
 
 ```
 emocoes-tea/
-├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo, explicar
+├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo, explicar, site
+├── web/                    # site Espelho de Emoções (HTML, CSS e o motor de visão em JavaScript)
 ├── requirements.txt
 ├── emocoes/
 │   ├── config.py           # emoções, cores, frases, parâmetros
@@ -156,6 +157,27 @@ pip install -r requirements.txt
 O treino extrai HOG de todas as imagens (com espelhamento como aumento de dados), reduz a
 dimensão por PCA (95% da variância) e treina a regressão softmax com pesos por classe, já que
 "nojo" tem muito menos exemplos. Ao final mostra a acurácia de validação e a matriz de confusão.
+
+## Site: Espelho de Emoções
+
+```bash
+python main.py site
+```
+
+Abre no navegador (em `http://localhost:8000`) a versão web do projeto, com três páginas:
+
+| Página | O que tem |
+|---|---|
+| **Por que importa** | o problema do TEA, os números, a proposta e os princípios de design assistivo |
+| **Experimente** | câmera real (calibração, reconhecimento e jogo "Imite a emoção") ou simulação sem câmera, com os cálculos de cada quadro ao vivo |
+| **Como funciona** | as 9 etapas do pipeline calculadas na hora sobre a foto de exemplo (ou uma foto sua), o funil da cascata Viola-Jones e onde está a IA |
+
+Toda a matemática do site está em `web/visao.js`, portada do pacote Python: imagem integral,
+Viola-Jones (com o mesmo modelo do OpenCV, exportado em `web/dados/cascata_face.json`), matrizes
+homogêneas, equalização, Gauss, Sobel, HOG, PCA (autovetores pelo método de Jacobi) e softmax.
+Na foto de exemplo, o detector em JavaScript encontra o mesmo rosto que o Python e o OpenCV:
+(176, 66, 96, 96). Nada é enviado pela internet; a câmera só funciona em `localhost`, por isso o comando
+`site` sobe um servidor local.
 
 ## Teste rápido sem câmera
 
