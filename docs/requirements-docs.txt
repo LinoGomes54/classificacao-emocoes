@@ -1,5 +1,0 @@
-# Apenas para regerar as figuras e os PDFs dos relatórios (Windows: usa as fontes Cambria/Consolas)
--r ../requirements.txt
-reportlab>=4
-matplotlib>=3.8
-pypdfium2>=4

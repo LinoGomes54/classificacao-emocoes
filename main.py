@@ -419,6 +419,37 @@ def cmd_explicar(args) -> None:
     print(f"\nArquivos salvos em {pasta}")
 
 
+def cmd_site(args) -> None:
+    """Abre o site (pasta web/) no navegador, servido em localhost.
+
+    A câmera do navegador só funciona em endereços seguros, e localhost conta como seguro.
+    """
+    import functools
+    import http.server
+    import webbrowser
+
+    pasta = Path(__file__).resolve().parent / "web"
+    manipulador = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(pasta))
+    manipulador.log_message = lambda *a, **k: None
+    servidor = None
+    for porta in range(args.porta, args.porta + 20):
+        try:
+            servidor = http.server.ThreadingHTTPServer(("127.0.0.1", porta), manipulador)
+            break
+        except OSError:
+            continue
+    if servidor is None:
+        sys.exit("Nenhuma porta livre encontrada.")
+    endereco = f"http://localhost:{servidor.server_address[1]}/"
+    print(f"Espelho de Emoções em {endereco}  (Ctrl+C para fechar)")
+    if not args.sem_navegador:
+        webbrowser.open(endereco)
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("\nSite fechado.")
+
+
 # ---------------------------------------------------------------------------
 def main(argv=None) -> None:
     # Consoles do Windows (cp1252) não têm θ, Σ etc.: troca por "?" em vez de falhar.
@@ -477,6 +508,11 @@ def main(argv=None) -> None:
     e.add_argument("--modelo", default=None)
     e.add_argument("--saida", default="saida_explicar")
     e.set_defaults(func=cmd_explicar)
+
+    s = sub.add_parser("site", help="abre o site Espelho de Emoções no navegador (câmera, jogo e explicações)")
+    s.add_argument("--porta", type=int, default=8000)
+    s.add_argument("--sem-navegador", action="store_true", help="só inicia o servidor, sem abrir o navegador")
+    s.set_defaults(func=cmd_site)
 
     args = ap.parse_args(argv)
     args.func(args)

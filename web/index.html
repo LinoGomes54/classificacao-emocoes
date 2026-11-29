@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Espelho de Emoções</title>
+<meta name="description" content="Classificação de emoções faciais no navegador, como tecnologia assistiva para pessoas no espectro autista. Projeto A3 — UNIFACS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600;700&family=Lexend:wght@400;600&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="envoltorio">
+    <a class="marca" href="#importancia"><canvas id="logo" width="60" height="60" aria-hidden="true"></canvas>Espelho de Emoções</a>
+    <nav class="abas" aria-label="Páginas">
+      <a href="#importancia" data-aba="importancia">Por que importa</a>
+      <a href="#experimente" data-aba="experimente">Experimente</a>
+      <a href="#como-funciona" data-aba="como-funciona">Como funciona</a>
+    </nav>
+  </div>
+</header>
+
+<main class="envoltorio">
+
+<!-- ======================================================= POR QUE IMPORTA -->
+<section class="pagina" id="pagina-importancia" data-pagina="importancia">
+  <div class="abertura">
+    <div class="texto">
+      <p class="rotulo">Projeto A3 · Estruturas Matemáticas e Computação Gráfica</p>
+      <h1>Um espelho que ajuda a ler emoções no rosto</h1>
+      <p>Uma câmera comum, um pouco de matemática e uma tela calma. O Espelho de Emoções reconhece a expressão de uma pessoa e mostra o que ela sente com um desenho, uma palavra e uma frase simples.</p>
+      <div class="acoes">
+        <a class="botao primario" href="#experimente">Experimentar com a câmera</a>
+        <a class="botao secundario" href="#como-funciona">Ver como funciona</a>
+      </div>
+    </div>
+    <figure class="vitrine">
+      <canvas id="vitrine" width="700" height="300" aria-label="Sete pictogramas de emoções: raiva, nojo, medo, alegria, tristeza, surpresa e neutro"></canvas>
+      <p>Estes rostos são desenhados pelo próprio site, pixel a pixel: o contorno sai do algoritmo do ponto médio e a cor entra por preenchimento (flood fill).</p>
+    </figure>
+  </div>
+
+  <div class="duas">
+    <div class="cabeca">
+      <p class="rotulo">O problema</p>
+      <h2>Ler um rosto não é fácil para todo mundo</h2>
+      <p>Pessoas no Transtorno do Espectro Autista (TEA) costumam ter mais dificuldade para reconhecer emoções em expressões faciais. Perceber que um colega ficou triste ou que um adulto está irritado pode passar despercebido.</p>
+      <p>Cartões com figuras e espelhos ajudam nas terapias, mas não mostram o rosto de uma pessoa de verdade, no momento em que a expressão acontece.</p>
+      <p class="leve pequeno">Harms, Martin e Wallace (2010); Uljarevic e Hamilton (2013).</p>
+    </div>
+    <div class="numeros">
+      <div class="numero"><strong>1 em 31</strong><span>crianças de 8 anos com diagnóstico de TEA nos Estados Unidos (Shaw et al., 2025).</span></div>
+      <div class="numero"><strong>2,4 mi</strong><span>pessoas com diagnóstico de autismo no Brasil, segundo o Censo 2022 (IBGE, 2025).</span></div>
+    </div>
+  </div>
+
+  <div class="cabeca">
+    <p class="rotulo">A proposta</p>
+    <h2>Três formas de usar</h2>
+  </div>
+  <div class="lista-modos">
+    <article class="modo"><span class="tag">modo 1</span><h3>Reconhecer</h3><p>A câmera aponta para um familiar ou terapeuta. O site traduz a expressão dessa pessoa em desenho, palavra e frase.</p></article>
+    <article class="modo"><span class="tag">modo 2</span><h3>Imite a emoção</h3><p>Um jogo: aparece uma emoção e a criança tenta fazer a mesma cara. Quando acerta por um segundo e meio, aparece “Muito bem!”.</p></article>
+    <article class="modo"><span class="tag">antes de tudo</span><h3>Calibração pessoal</h3><p>Cada rosto expressa emoções do seu jeito. Gravamos alguns exemplos de cada expressão e treinamos um modelo só para aquela pessoa.</p></article>
+  </div>
+
+  <div class="duas">
+    <div class="cabeca">
+      <p class="rotulo">Design assistivo</p>
+      <h2>Pensado para quem está no espectro</h2>
+      <p>Cada escolha visual reduz o esforço de interpretar a tela.</p>
+    </div>
+    <div class="principios">
+      <div class="principio"><h3>Três canais, uma mensagem</h3><p>Desenho, palavra e frase literal dizem a mesma coisa.</p></div>
+      <div class="principio"><h3>Nada pisca</h3><p>Cores suaves e fixas por emoção, sem som e sem animação piscante.</p></div>
+      <div class="principio"><h3>Honesto quando não sabe</h3><p>Abaixo de 40% de confiança, aparece “Não tenho certeza”.</p></div>
+      <div class="principio"><h3>Privado</h3><p>Tudo é calculado no seu computador. Nenhuma imagem sai do navegador.</p></div>
+    </div>
+  </div>
+
+  <div class="nota">
+    <h3>Por que isso importa</h3>
+    <p>A Lei 12.764/2012 garante à pessoa com TEA os direitos da pessoa com deficiência, e a Lei Brasileira de Inclusão (13.146/2015) reconhece a tecnologia assistiva como meio de autonomia e inclusão. Este projeto mostra que dá para construir uma ferramenta assim com um notebook comum. Ele não faz diagnóstico: é um apoio para atividades com a família e com profissionais.</p>
+  </div>
+
+  <footer class="rodape">
+    <span>UNIFACS — Campus Santa Mônica · 2026.2</span>
+    <span>Johan Victor Prazeres Santos · Lino Menezes de Castro · Morgana dos Santos Martins</span>
+    <span>Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel</span>
+  </footer>
+</section>
+
+<!-- =========================================================== EXPERIMENTE -->
+<section class="pagina" id="pagina-experimente" data-pagina="experimente" hidden>
+  <div class="cabeca">
+    <p class="rotulo">Experimente</p>
+    <h2>O espelho funcionando no seu navegador</h2>
+    <p>Ligue a câmera, grave alguns exemplos das suas expressões e veja o site reconhecer cada uma. Sem câmera, use a simulação para ver o detector, o alinhamento e o jogo em ação.</p>
+  </div>
+
+  <div class="palco">
+    <div class="tela">
+      <canvas id="tela" width="640" height="480" aria-label="Imagem da câmera com o rosto detectado"></canvas>
+      <div class="aviso" id="aviso">
+        <p style="font-family: var(--display); font-size: 1.3rem;">Escolha como começar</p>
+        <div class="acoes" style="justify-content: center;">
+          <button class="botao primario" id="ligar">Ligar a câmera</button>
+          <button class="botao secundario" id="simular" style="color:#e6edf2;border-color:#5b6b78">Simular sem câmera</button>
+        </div>
+        <p class="pequeno" style="color:#a2b2bf">A câmera só é usada dentro do navegador.</p>
+      </div>
+      <span class="selo" id="selo" hidden></span>
+    </div>
+
+    <aside class="painel" aria-live="polite">
+      <div class="seletor" role="group" aria-label="Modo">
+        <button id="m-calibrar" aria-pressed="true">Calibrar</button>
+        <button id="m-reconhecer" aria-pressed="false">Reconhecer</button>
+        <button id="m-jogo" aria-pressed="false">Jogo</button>
+      </div>
+
+      <div id="v-calibrar" class="emocao">
+        <canvas id="pic-calibrar" width="300" height="300" aria-hidden="true"></canvas>
+        <div class="nome" id="calib-nome">Calibração</div>
+        <p class="frase" id="calib-frase">Escolha as emoções, ligue a câmera e grave cada expressão.</p>
+        <div class="checks" id="calib-checks"></div>
+        <div class="progresso" style="width:100%"><div id="calib-barra"></div></div>
+        <div class="acoes" style="justify-content:center">
+          <button class="botao primario" id="gravar" disabled>Gravar expressão</button>
+        </div>
+      </div>
+
+      <div id="v-reconhecer" class="emocao" hidden>
+        <canvas id="pic-reconhecer" width="300" height="300" aria-hidden="true"></canvas>
+        <div class="nome" id="rec-nome">—</div>
+        <p class="frase" id="rec-frase">Procurando um rosto…</p>
+        <div class="barras" id="barras" style="width:100%"></div>
+      </div>
+
+      <div id="v-jogo" class="emocao" hidden>
+        <p class="leve">Faça esta cara:</p>
+        <canvas id="pic-jogo" width="300" height="300" aria-hidden="true"></canvas>
+        <div class="nome" id="jogo-nome">—</div>
+        <div class="progresso" style="width:100%"><div id="jogo-barra"></div></div>
+        <p id="jogo-placar">Acertos: 0</p>
+        <button class="botao secundario" id="jogo-proxima">Trocar emoção</button>
+      </div>
+
+      <div id="simulacao" hidden>
+        <p class="pequeno leve">Simulação: a foto não muda de expressão, então escolha qual expressão simular. O detector, o alinhamento e o HOG são calculados de verdade.</p>
+        <div class="simulados" id="sim-botoes"></div>
+      </div>
+
+      <p class="status" id="status"></p>
+    </aside>
+  </div>
+
+  <div class="cabeca">
+    <h3>Cálculos deste quadro</h3>
+    <p class="pequeno">Atualizados a cada quadro: é a matemática da A3 acontecendo ao vivo.</p>
+  </div>
+  <div class="calculos">
+    <div class="calculo"><h3>Face alinhada 48×48</h3><canvas id="c-face" width="48" height="48"></canvas><p>Mapeamento inverso p = M⁻¹p′ com interpolação bilinear.</p></div>
+    <div class="calculo"><h3>Equalizada + Gauss</h3><canvas id="c-prep" width="48" height="48"></canvas><p>CDF do histograma e convolução com G = g gᵀ.</p></div>
+    <div class="calculo"><h3>HOG</h3><canvas id="c-hog" width="192" height="192"></canvas><p>1764 números: direções das bordas de olhos, boca e sobrancelhas.</p></div>
+    <div class="calculo"><h3>Matriz M e detector</h3><pre class="matriz" id="c-matriz">—</pre><p id="c-detector">—</p></div>
+  </div>
+</section>
+
+<!-- ========================================================= COMO FUNCIONA -->
+<section class="pagina" id="pagina-como-funciona" data-pagina="como-funciona" hidden>
+  <div class="cabeca">
+    <p class="rotulo">Como funciona</p>
+    <h2>Da foto à emoção, uma conta de cada vez</h2>
+    <p>Cada etapa abaixo é calculada agora, no seu navegador, sobre a foto de exemplo (a astronauta Eileen Collins, NASA, domínio público). Você também pode usar uma foto sua.</p>
+    <div class="acoes">
+      <button class="botao primario" id="usar-exemplo">Usar a foto de exemplo</button>
+      <label class="botao secundario" for="enviar-foto">Enviar uma foto</label>
+      <input type="file" id="enviar-foto" accept="image/*" hidden>
+    </div>
+    <p class="status" id="status-etapas"></p>
+  </div>
+
+  <div class="etapas">
+    <article class="etapa"><div class="figura"><canvas id="e-original" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 1 · Álgebra Linear</span><h3>A imagem é uma matriz; o cinza é um produto escalar</h3>
+      <p>Cada pixel é um vetor (R, G, B). A luminância é a combinação linear desses três valores.</p>
+      <div class="formula">Y = 0,299·R + 0,587·G + 0,114·B = wᵀp</div></div></article>
+
+    <article class="etapa"><div class="figura"><canvas id="e-sobel" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 2 · Álgebra Linear</span><h3>Bordas por convolução</h3>
+      <p>Uma máscara 3×3 desliza sobre a imagem; em cada pixel, faz um produto interno com a vizinhança. O Sobel é o produto externo de uma suavização por uma derivada, e as suas entradas somam zero: mudar o brilho não muda o gradiente.</p>
+      <div class="formula">Sₓ = [1 2 1]ᵀ · [1 0 −1]   |∇I| = √(Gₓ² + G_y²)</div></div></article>
+
+    <article class="etapa"><div class="figura"><canvas id="e-integral" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 3 · Recorrência e indução</span><h3>Imagem integral: qualquer soma em 4 acessos</h3>
+      <p>Cada ponto guarda a soma de tudo acima e à esquerda. Provamos por indução que a recorrência abaixo calcula exatamente isso. Com ela, a soma de qualquer retângulo custa 4 acessos, seja ele pequeno ou enorme.</p>
+      <div class="formula">S(y,x) = I(y−1,x−1) + S(y−1,x) + S(y,x−1) − S(y−1,x−1)</div></div></article>
+
+    <article class="etapa"><div class="figura"><canvas id="e-deteccao" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 4 · Inteligência artificial</span><h3>O detector Viola-Jones encontra o rosto</h3>
+      <p>Uma janela de 24×24 percorre a imagem em várias posições e escalas. Em cada uma, uma cascata de 25 estágios decide se há um rosto. Os números abaixo são desta execução.</p>
+      <div class="dados" id="d-deteccao">calculando…</div>
+      <canvas id="e-funil" width="720" height="220" style="width:100%;height:auto;background:transparent" aria-label="Janelas que entram em cada estágio da cascata"></canvas></div></article>
+
+    <article class="etapa"><div class="figura"><canvas class="pixel" id="e-face" width="192" height="192"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 5 · Álgebra Linear</span><h3>Alinhar o rosto com uma matriz</h3>
+      <p>Em coordenadas homogêneas, translação e escala viram multiplicação de matrizes 3×3. Uma só matriz leva a caixa do rosto para um quadrado de 48×48. Para cada pixel de saída, a conta inversa diz de onde buscar a cor, com interpolação bilinear.</p>
+      <div class="formula">M = T(24, 24) · S(48/w) · T(−centro)</div>
+      <pre class="matriz" id="d-matriz">—</pre></div></article>
+
+    <article class="etapa"><div class="figura"><canvas class="pixel" id="e-prep" width="192" height="192"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 6 · Recorrência + convolução</span><h3>Brilho normalizado</h3>
+      <p>A equalização espalha os tons usando o histograma acumulado, C(k) = C(k−1) + h(k). Depois, um filtro gaussiano 3×3 tira o ruído. Assim, o rosto fica parecido com qualquer iluminação.</p>
+      <div class="formula">T(k) = 255 · (C(k) − C_min) / (N − C_min)</div></div></article>
+
+    <article class="etapa"><div class="figura"><canvas id="e-hog" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 7 · Álgebra Linear</span><h3>HOG: a forma do rosto em 1764 números</h3>
+      <p>Cada célula de 6×6 pixels conta em quais direções estão as bordas (9 direções). Blocos de 2×2 células são normalizados, então contraste e brilho não mudam o resultado.</p>
+      <div class="dados" id="d-hog">—</div></div></article>
+
+    <article class="etapa"><div class="figura"><canvas id="e-decisao" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 8 · Inteligência artificial</span><h3>PCA e softmax decidem a emoção</h3>
+      <p>O PCA acha as direções de maior variação entre os exemplos gravados (autovetores da matriz de covariância) e reduz os 1764 números para algumas dezenas. A regressão softmax transforma esses números em uma probabilidade para cada emoção. Esse modelo é treinado na aba Experimente, com o seu rosto.</p>
+      <div class="formula">z = Λ^−½ Vᵀ (x − μ)    P_c = e^(s_c) / Σ e^(s_j),  s = Wᵀz + b</div></div></article>
+
+    <article class="etapa"><div class="figura"><canvas id="e-suave" width="256" height="256"></canvas></div>
+      <div class="corpo"><span class="passo">etapa 9 · Recorrência e indução</span><h3>Um rótulo que não pisca</h3>
+      <p>A probabilidade de cada quadro é misturada com a anterior. Provamos por indução que o resultado continua sendo uma distribuição de probabilidade e que um quadro antigo pesa α(1−α)ᵏ. No gráfico ao lado, a linha clara é quadro a quadro e a escura é a suavizada.</p>
+      <div class="formula">P̂ₜ = α·Pₜ + (1 − α)·P̂ₜ₋₁,   α = 0,35</div></div></article>
+  </div>
+
+  <div class="cabeca">
+    <p class="rotulo">Onde está a IA</p>
+    <h2>O que a máquina aprendeu e o que ela calcula</h2>
+  </div>
+  <div class="ia">
+    <div class="nota">
+      <h3>Detector de rostos (Viola-Jones)</h3>
+      <ol>
+        <li><b>Característica de Haar:</b> soma de retângulos claros menos escuros, f = Σ wᵣ · soma(r).</li>
+        <li><b>Normalização:</b> divide pelo desvio-padrão da janela, para não depender da luz.</li>
+        <li><b>Classificador fraco:</b> se f/σ &lt; θ, vota a; senão, vota b.</li>
+        <li><b>Estágio:</b> soma os votos; segue só se a soma ≥ Tₖ (AdaBoost).</li>
+        <li><b>Cascata:</b> 25 estágios. A maioria das janelas cai logo no começo.</li>
+      </ol>
+      <p class="pequeno leve">Aprendido pelos autores do OpenCV: os 2913 retângulos, limiares e votos. Calculado aqui: todo o resto.</p>
+    </div>
+    <div class="nota">
+      <h3>Classificador de emoções (PCA + softmax)</h3>
+      <ol>
+        <li><b>Treino:</b> a calibração grava exemplos de cada expressão e os espelha (matriz de reflexão) para dobrar os dados.</li>
+        <li><b>PCA:</b> autovetores calculados pelo método de Jacobi, guardando 95% da variância.</li>
+        <li><b>Softmax:</b> ajusta W e b por gradiente descendente (Adam) para errar pouco nos exemplos.</li>
+        <li><b>Uso:</b> uma face nova passa pelas mesmas contas e recebe uma probabilidade para cada emoção.</li>
+      </ol>
+      <p class="pequeno leve">Aprendido por nós, com o seu rosto: μ, V, Λ, W e b. Nada sai do seu computador.</p>
+    </div>
+  </div>
+
+  <div class="tabela">
+    <table>
+      <thead><tr><th>Exigência da A3</th><th>Onde aparece</th></tr></thead>
+      <tbody>
+        <tr><td>Matrizes e vetores no tratamento da imagem</td><td>cinza wᵀp, HOG como vetor, PCA, softmax (etapas 1, 7 e 8)</td></tr>
+        <tr><td>Filtros espaciais por convolução</td><td>Gauss (posto 1) e Sobel (etapas 2 e 6)</td></tr>
+        <tr><td>Transformações geométricas com matrizes homogêneas</td><td>alinhamento do rosto e redução de escala do detector (etapas 4 e 5)</td></tr>
+        <tr><td>Recorrência, caso base e passo indutivo</td><td>imagem integral, histograma acumulado, suavização, ponto médio e flood fill (etapas 3, 6 e 9; pictogramas)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<script src="visao.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
