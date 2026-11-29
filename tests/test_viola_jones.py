@@ -10,7 +10,7 @@ from emocoes.recorrencia import imagem_integral
 from emocoes.viola_jones import (CascataHaar, agrupar, avaliar_janelas, detectar, explicar_janela,
                                  fator_normalizacao, valores_caracteristica)
 
-FOTO = Path(__file__).resolve().parents[1] / "docs" / "figuras" / "foto_exemplo_nasa.png"
+FOTO = Path(__file__).resolve().parents[1] / "exemplos" / "foto_exemplo_nasa.png"
 
 
 @pytest.fixture(scope="module")

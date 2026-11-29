@@ -5,6 +5,7 @@ __pycache__/
 saida_demo/
 saida_explicar/
 *_emocao.png
+entregas/
 
 # Imagens de pessoas e bases baixadas (dados pessoais / licença própria)
 dados/*
@@ -12,3 +13,6 @@ dados/*
 
 # Modelos treinados podem ser gerados localmente
 modelos/*.npz
+
+# Relatórios e slides ficam só no computador (não vão para o GitHub)
+docs/

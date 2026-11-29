@@ -72,9 +72,9 @@ emocoes-tea/
 │   ├── interface.py        # painel assistivo, pictogramas, jogo "Imite a emoção"
 │   └── viola_jones.py      # detector de faces refeito em NumPy, para explicar a IA
 ├── tests/                  # 34 testes (pytest)
+├── exemplos/               # foto de exemplo para testar sem câmera (NASA, domínio público)
 ├── modelos/                # modelos treinados (.npz)
-├── dados/                  # bases e calibrações (não versionar imagens de pessoas)
-└── docs/                   # relatórios das entregas em PDF
+└── dados/                  # bases e calibrações (não versionar imagens de pessoas)
 ```
 
 ## Instalação
@@ -157,6 +157,18 @@ O treino extrai HOG de todas as imagens (com espelhamento como aumento de dados)
 dimensão por PCA (95% da variância) e treina a regressão softmax com pesos por classe, já que
 "nojo" tem muito menos exemplos. Ao final mostra a acurácia de validação e a matriz de confusão.
 
+## Teste rápido sem câmera
+
+A pasta `exemplos/` traz uma foto de domínio público (astronauta Eileen Collins, NASA) para testar sem webcam:
+
+```bash
+python main.py demo exemplos/foto_exemplo_nasa.png --saida saida_demo
+```
+
+```bash
+python main.py explicar exemplos/foto_exemplo_nasa.png
+```
+
 ## Outros comandos
 
 ```bash
@@ -203,29 +215,21 @@ Os testes não usam câmera. Eles conferem cada implementação manual contra o 
 fechadas provadas por indução, o gradiente da softmax (por diferenças finitas) e o treino de ponta
 a ponta com dados sintéticos.
 
-## Relatórios (docs/)
+## Resultados medidos (29/11/2026)
 
-- `docs/Entrega1_Relatorio_Modelagem.pdf`: situação-problema, justificativa, técnicas e modelo matemático
-  (Álgebra Linear + demonstrações por indução).
-- `docs/Entrega2_Documento_Tecnico.pdf`: arquitetura, pipeline, pseudocódigo, bibliotecas e plano de testes.
+| O que foi medido | Resultado |
+|---|---|
+| Instalação do zero (clone + `pip install -r requirements.txt`) | funciona; NumPy 2.5, OpenCV 4.14, Pillow 13 |
+| Testes automáticos | 34 de 34 aprovados |
+| Detector refeito em NumPy × OpenCV (foto de exemplo) | mesmo rosto: (176, 66, 96, 96) |
+| Modelo calibrado, validação aleatória (36 fotos) | 97,2% (35/36) |
+| Modelo calibrado, 30 primeiras fotos de cada emoção no treino e 10 últimas no teste | **95% (57/60)**; os 3 erros foram medo → neutro |
+| Laço da câmera com câmera simulada | ~20 quadros/s |
+| Modelo geral com FER-2013 | pendente: a base exige login no Kaggle |
 
-Os PDFs são gerados por código. Para editar o texto, altere `docs/fontes/entrega1.py` ou `entrega2.py` e rode:
-
-```bash
-pip install -r docs/requirements-docs.txt
-```
-
-```bash
-python docs/fontes/figuras.py
-```
-
-```bash
-python docs/fontes/entrega1.py
-```
-
-```bash
-python docs/fontes/entrega2.py
-```
+Os números do modelo calibrado usam fotos da mesma pessoa e da mesma sessão de gravação, então são
+otimistas: com outra pessoa ou outra iluminação a acurácia cai. Por isso a interface mostra
+"Não tenho certeza" abaixo de 40% de confiança.
 
 ## Limitações e uso ético
 
