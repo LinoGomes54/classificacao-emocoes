@@ -1,6 +1,7 @@
 # Classificação de Emoções Faciais via IA: Tecnologia Assistiva para o TEA
 
 UNIFACS — Campus Santa Mônica · Projeto A3 — **Estruturas Matemáticas e Computação Gráfica** (2026.2)
+
 Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel
 
 **Equipe:** Johan Victor Prazeres Santos (RA 1272312828) · Lino Menezes de Castro (RA 12723114033) · Morgana dos Santos Martins (RA 12723116583)
@@ -9,15 +10,20 @@ Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel
 
 ## O que é
 
-Um aplicativo de desktop que olha para o rosto de uma pessoa pela webcam e mostra, de forma
+Um protótipo que olha para o rosto de uma pessoa pela webcam e mostra, de forma
 simples e calma, **qual emoção ela está expressando**: um pictograma, uma palavra e uma frase
-literal ("A pessoa está feliz. Ela está sorrindo.").
+literal ("A pessoa está feliz. Ela está sorrindo."). Ele existe em duas formas:
+
+- **Aplicativo de desktop em Python** (`python main.py camera`), com a matemática em NumPy e os testes;
+- **Site Espelho de Emoções** (`python main.py site`), que roda a mesma matemática no navegador e
+  explica o projeto em páginas.
 
 Ele foi pensado como **tecnologia assistiva para pessoas no Transtorno do Espectro Autista (TEA)**,
-que muitas vezes têm dificuldade em reconhecer expressões faciais. São dois modos:
+que muitas vezes têm dificuldade em reconhecer expressões faciais. São três modos:
 
 | Modo | Para quê |
 |---|---|
+| **Calibração** | Grava exemplos das expressões de uma pessoa e treina um modelo só para ela. |
 | **Reconhecer** | A câmera aponta para um familiar ou terapeuta; o app traduz a expressão dele em pictograma + palavra. |
 | **Jogo "Imite a emoção"** | O app mostra uma emoção-alvo; a criança tenta fazer a mesma cara. Ao acertar por 1,5 s aparece "Muito bem!". Sem som e sem punição. |
 
@@ -58,7 +64,7 @@ equivalente do OpenCV nos testes automáticos:
 ## Estrutura do repositório
 
 ```
-emocoes-tea/
+classificacao-emocoes/
 ├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo, explicar, site
 ├── web/                    # site Espelho de Emoções (HTML, CSS e o motor de visão em JavaScript)
 ├── requirements.txt
@@ -80,13 +86,25 @@ emocoes-tea/
 
 ## Instalação
 
-Requisitos: **Python 3.10+** e uma webcam.
+Requisitos: **Python 3.10+**. A webcam é opcional: sem ela, dá para usar a simulação do site e os
+comandos `demo` e `explicar` com a foto de exemplo.
+
+Baixe o código (pelo `git clone` ou pelo zip da entrega) e entre na pasta:
+
+```bash
+git clone https://github.com/dev-morganamartins/classificacao-emocoes.git
+```
+
+```bash
+cd classificacao-emocoes
+```
 
 ```bash
 python -m venv .venv
 ```
 
-Windows:
+Windows (no PowerShell, se aparecer erro de permissão de scripts, rode antes
+`Set-ExecutionPolicy -Scope Process Bypass`):
 
 ```bash
 .venv\Scripts\activate
@@ -176,8 +194,18 @@ Toda a matemática do site está em `web/visao.js`, portada do pacote Python: im
 Viola-Jones (com o mesmo modelo do OpenCV, exportado em `web/dados/cascata_face.json`), matrizes
 homogêneas, equalização, Gauss, Sobel, HOG, PCA (autovetores pelo método de Jacobi) e softmax.
 Na foto de exemplo, o detector em JavaScript encontra o mesmo rosto que o Python e o OpenCV:
-(176, 66, 96, 96). Nada é enviado pela internet; a câmera só funciona em `localhost`, por isso o comando
-`site` sobe um servidor local.
+(176, 66, 96, 96).
+
+Diferenças em relação ao app de desktop:
+
+- o site alinha o rosto pela caixa do detector (escala + translação), sem procurar os olhos;
+- na câmera ao vivo, o detector usa passo de 2 pixels e escalas 1,2ᵏ (em vez de 1,1ᵏ) para caber em
+  um quadro de vídeo;
+- o modelo de emoções é treinado no próprio navegador, na calibração, e some ao fechar a página.
+
+Nada é enviado pela internet. O navegador só libera a câmera em endereço seguro (`localhost` ou
+`https`), por isso o comando `site` sobe um servidor local. A página carrega as fontes do Google
+Fonts; sem internet, ela usa as fontes do sistema.
 
 ## Teste rápido sem câmera
 
@@ -237,6 +265,9 @@ Os testes não usam câmera. Eles conferem cada implementação manual contra o 
 fechadas provadas por indução, o gradiente da softmax (por diferenças finitas) e o treino de ponta
 a ponta com dados sintéticos.
 
+Os 34 testes cobrem o código Python. O site (`web/`) não tem testes automáticos: foi conferido no
+navegador (detector, simulação, jogo, treino e layout no celular), com os números da tabela abaixo.
+
 ## Resultados medidos (29/11/2026)
 
 | O que foi medido | Resultado |
@@ -246,7 +277,11 @@ a ponta com dados sintéticos.
 | Detector refeito em NumPy × OpenCV (foto de exemplo) | mesmo rosto: (176, 66, 96, 96) |
 | Modelo calibrado, validação aleatória (36 fotos) | 97,2% (35/36) |
 | Modelo calibrado, 30 primeiras fotos de cada emoção no treino e 10 últimas no teste | **95% (57/60)**; os 3 erros foram medo → neutro |
-| Laço da câmera com câmera simulada | ~20 quadros/s |
+| App de desktop com câmera simulada | ~20 quadros/s |
+| Site: detector em JavaScript na foto de exemplo | mesmo rosto (176, 66, 96, 96), 112.046 janelas, ~0,3 s |
+| Site: simulação de webcam | ~22 quadros/s, rosto detectado em todos os quadros |
+| Site: treino no navegador (PCA + softmax, 160 amostras) | ~0,6 s |
+| Câmera real (app e site) | ainda não medido |
 | Modelo geral com FER-2013 | pendente: a base exige login no Kaggle |
 
 Os números do modelo calibrado usam fotos da mesma pessoa e da mesma sessão de gravação, então são
@@ -272,3 +307,4 @@ otimistas: com outra pessoa ou outra iluminação a acurácia cai. Por isso a in
 | OpenCV 4.x | captura da webcam, janelas, detector Haar (Viola-Jones), primitivas de desenho | as funções equivalentes às nossas são usadas só como referência nos testes |
 | Pillow | texto com acentos na interface | |
 | pytest | testes automáticos | |
+| Site (`web/`) | nenhuma biblioteca | HTML, CSS e JavaScript puros; só as fontes vêm do Google Fonts |
