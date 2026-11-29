@@ -8,6 +8,32 @@ Professores: Alberlan Lopes, Inácio Borges e Norberto Maciel
 
 ---
 
+## Comece pelo site
+
+O jeito mais rápido de avaliar o projeto é pelo site **Espelho de Emoções**. Ele só precisa do
+Python instalado (3.10 ou mais novo); não é preciso instalar nenhuma biblioteca. Na pasta do projeto, rode:
+
+```bash
+python abrir_site.py
+```
+
+O site abre sozinho no navegador, em `http://localhost:8000`. Deixe o terminal aberto enquanto usa
+o site; para fechar, aperte `Ctrl+C`.
+
+**Roteiro sugerido para a correção:**
+
+1. **Por que importa:** o problema do TEA, a proposta e as escolhas de design assistivo.
+2. **Como funciona:** as 9 etapas do pipeline calculadas na hora, no navegador, sobre uma foto de
+   exemplo (ou uma foto sua). Cada etapa mostra a imagem, a fórmula e os números: produto escalar,
+   convolução, imagem integral, detector Viola-Jones com o funil da cascata, matriz de alinhamento,
+   equalização, HOG, PCA, softmax e suavização.
+3. **Experimente:** sem webcam, clique em **Simular sem câmera** e veja o detector, o alinhamento e
+   o jogo funcionando. Com webcam, clique em **Ligar a câmera**, faça a **Calibração** (grave cada
+   expressão) e depois teste **Reconhecer** e **Jogo**.
+
+O restante deste README descreve o protótipo em Python, que tem a mesma matemática, os testes
+automáticos e os comandos de linha.
+
 ## O que é
 
 Um protótipo que olha para o rosto de uma pessoa pela webcam e mostra, de forma
@@ -15,8 +41,8 @@ simples e calma, **qual emoção ela está expressando**: um pictograma, uma pal
 literal ("A pessoa está feliz. Ela está sorrindo."). Ele existe em duas formas:
 
 - **Aplicativo de desktop em Python** (`python main.py camera`), com a matemática em NumPy e os testes;
-- **Site Espelho de Emoções** (`python main.py site`), que roda a mesma matemática no navegador e
-  explica o projeto em páginas.
+- **Site Espelho de Emoções** (`python abrir_site.py`), que roda a mesma matemática no navegador e
+  explica o projeto em páginas. É a porta de entrada recomendada.
 
 Ele foi pensado como **tecnologia assistiva para pessoas no Transtorno do Espectro Autista (TEA)**,
 que muitas vezes têm dificuldade em reconhecer expressões faciais. São três modos:
@@ -65,8 +91,9 @@ equivalente do OpenCV nos testes automáticos:
 
 ```
 classificacao-emocoes/
-├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo, explicar, site
+├── abrir_site.py           # abre o site no navegador (só precisa do Python)
 ├── web/                    # site Espelho de Emoções (HTML, CSS e o motor de visão em JavaScript)
+├── main.py                 # linha de comando: calibrar, camera, treinar, avaliar, imagem, demo, explicar, site
 ├── requirements.txt
 ├── emocoes/
 │   ├── config.py           # emoções, cores, frases, parâmetros
@@ -86,8 +113,9 @@ classificacao-emocoes/
 
 ## Instalação
 
-Requisitos: **Python 3.10+**. A webcam é opcional: sem ela, dá para usar a simulação do site e os
-comandos `demo` e `explicar` com a foto de exemplo.
+Esta instalação é para o protótipo em Python (o site não precisa dela). Requisitos: **Python 3.10+**.
+A webcam é opcional: sem ela, dá para usar a simulação do site e os comandos `demo` e `explicar` com a
+foto de exemplo.
 
 Baixe o código (pelo `git clone` ou pelo zip da entrega) e entre na pasta:
 
@@ -176,13 +204,10 @@ O treino extrai HOG de todas as imagens (com espelhamento como aumento de dados)
 dimensão por PCA (95% da variância) e treina a regressão softmax com pesos por classe, já que
 "nojo" tem muito menos exemplos. Ao final mostra a acurácia de validação e a matriz de confusão.
 
-## Site: Espelho de Emoções
+## Detalhes do site
 
-```bash
-python main.py site
-```
-
-Abre no navegador (em `http://localhost:8000`) a versão web do projeto, com três páginas:
+O site abre com `python abrir_site.py`, `python main.py` (sem comando) ou `python main.py site`.
+Ele fica na pasta `web/` e tem três páginas:
 
 | Página | O que tem |
 |---|---|

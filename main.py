@@ -1,6 +1,7 @@
 """Classificação de Emoções Faciais via IA — Tecnologia Assistiva para o TEA.
 
 Uso (veja README.md):
+    python main.py                               # abre o site Espelho de Emoções (comece por aqui)
     python main.py calibrar                      # grava suas expressões e treina um modelo pessoal
     python main.py camera                        # reconhecimento em tempo real + jogo "Imite a emoção"
     python main.py treinar --dados fer2013/train # treina com a base FER-2013
@@ -17,6 +18,13 @@ import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+
+if __name__ == "__main__" and len(sys.argv) == 1:
+    # Sem comando: abre o site. Ele não precisa do NumPy nem do OpenCV, então roda antes desses imports.
+    from abrir_site import abrir
+
+    abrir()
+    sys.exit()
 
 import cv2
 import numpy as np
@@ -420,34 +428,10 @@ def cmd_explicar(args) -> None:
 
 
 def cmd_site(args) -> None:
-    """Abre o site (pasta web/) no navegador, servido em localhost.
+    """Abre o site (pasta web/) no navegador, servido em localhost (ver abrir_site.py)."""
+    from abrir_site import abrir
 
-    A câmera do navegador só funciona em endereços seguros, e localhost conta como seguro.
-    """
-    import functools
-    import http.server
-    import webbrowser
-
-    pasta = Path(__file__).resolve().parent / "web"
-    manipulador = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(pasta))
-    manipulador.log_message = lambda *a, **k: None
-    servidor = None
-    for porta in range(args.porta, args.porta + 20):
-        try:
-            servidor = http.server.ThreadingHTTPServer(("127.0.0.1", porta), manipulador)
-            break
-        except OSError:
-            continue
-    if servidor is None:
-        sys.exit("Nenhuma porta livre encontrada.")
-    endereco = f"http://localhost:{servidor.server_address[1]}/"
-    print(f"Espelho de Emoções em {endereco}  (Ctrl+C para fechar)")
-    if not args.sem_navegador:
-        webbrowser.open(endereco)
-    try:
-        servidor.serve_forever()
-    except KeyboardInterrupt:
-        print("\nSite fechado.")
+    abrir(args.porta, not args.sem_navegador)
 
 
 # ---------------------------------------------------------------------------
@@ -457,7 +441,7 @@ def main(argv=None) -> None:
         if hasattr(fluxo, "reconfigure"):
             fluxo.reconfigure(errors="replace")
     ap =argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="comando", required=True)
+    sub = ap.add_subparsers(dest="comando")
 
     t = sub.add_parser("treinar", help="treina o classificador a partir de uma base rotulada")
     t.add_argument("--dados", nargs="+", required=True, help="pasta(s) com subpastas por emoção ou fer2013.csv")
@@ -515,6 +499,11 @@ def main(argv=None) -> None:
     s.set_defaults(func=cmd_site)
 
     args = ap.parse_args(argv)
+    if args.comando is None:          # main(argv=[]) chamado por código: também abre o site
+        from abrir_site import abrir
+
+        abrir()
+        return
     args.func(args)
 
 
